@@ -2,11 +2,19 @@
 
 中文 Windows 桌面工具，使用 Electron、React、TypeScript、PDF.js、PDFium 和 pdf-lib。账号、个人资料、偏好和版本检查使用 Node.js API 和 MySQL。文件解析、编辑和导出都在本机完成。
 
+## 下载 Windows 便携版
+
+**[下载纸屿 PDF 1.0.0 · Windows x64 ZIP](https://github.com/qixiangkang1215/customPDF/blob/main/release/%E7%BA%B8%E5%B1%BF%20PDF-1.0.0-win-x64.zip?raw=true)**
+
+登录有仓库访问权限的 GitHub 账号后下载。若浏览器打开了文件预览，点击 **Download raw file**。完整解压 ZIP，进入「纸屿 PDF」文件夹，双击 `纸屿 PDF.exe`，联网登录或创建账号即可使用。请保留 EXE 旁的配置文件和其他目录。无需安装 Node.js、Git 或 MySQL。
+
+仓库首页的 **Code → Download ZIP** 是源码包。使用 Git 克隆时请安装 Git LFS，如未获取完整的便携版压缩包，可执行 `git lfs pull`。
+
 ## 启动与部署
 
 | 你要做什么 | 从哪里开始 |
 | --- | --- |
-| 在当前电脑直接使用 | 双击 `release\纸屿 PDF\纸屿 PDF.exe`，当前配置会自动启动后台。双击 `watch-api.cmd` 查看日志 |
+| 在当前电脑直接使用 | 下载并解压便携版，双击 `纸屿 PDF.exe`。已配置线上后台 |
 | 开发、调试前后台 | 按下方步骤打开两个 PowerShell 窗口，前台连接同一个固定端口 |
 | 在服务器上部署后台、把客户端发给其他人 | [完整部署指南](DEPLOYMENT.md) · [数据库与后台](DEPLOYMENT.md#部署后台) · [打包和分发前台](DEPLOYMENT.md#打包和分发前台) |
 | 检查登录、接口或暂存异常 | [故障排查](DEPLOYMENT.md#故障排查) · [接口与日志说明](server/README.md) |
@@ -62,7 +70,7 @@ npm.cmd start
 
 ## 直接使用
 
-打开 `release/纸屿 PDF/纸屿 PDF.exe`。本项目目录中的程序会按需启动独立 API 进程。分发到其他电脑前，先部署独立服务并配置 `api.json`。移动时请复制整个「纸屿 PDF」文件夹。构建产物未做代码签名。
+下载版的 `api.json` 已指向线上后台。自行构建时使用项目根目录的 `api.json`，默认留空以便在开发机按需启动本地 API。需要连接自建服务时，修改 EXE 旁的 `api.json` 并重启。移动时请复制整个「纸屿 PDF」文件夹。构建产物未做代码签名。
 
 同一 Windows 用户下重复启动程序会唤起已有窗口，已最小化的窗口会自动还原。首次使用点击「创建账号」，设置账号及至少 8 位的密码。使用旧版本机账号时，请先选择「迁移本机账号」，用原密码确认。迁移会在服务器创建同名账号并保存个人资料，原账号文件保持不变。如服务器已有同名账号，迁移会停止，不会覆盖已有数据。
 

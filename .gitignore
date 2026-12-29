@@ -7,8 +7,9 @@ dist/
 /vite.config.ts.timestamp-*.mjs
 *.tsbuildinfo
 
-# Windows portable builds and distribution archives
-release/
+# Publish only the Windows portable ZIP via Git LFS
+/release/*
+!/release/纸屿 PDF-*-win-x64.zip
 /release.zip
 /release.7z
 /纸屿 PDF*.zip

@@ -5,14 +5,21 @@ import path from 'node:path'
 
 function config() {
   const env = process.env
-  if (env.DB_HOST) {
+  if (env.DB_SOCKET || env.DB_HOST) {
     if (!env.DB_USER || !env.DB_PASSWORD) throw Error('Missing DB_USER or DB_PASSWORD')
-    return {
-      host: env.DB_HOST,
-      port: Number(env.DB_PORT || 3306),
+    const credentials = {
       user: env.DB_USER,
       password: env.DB_PASSWORD,
       database: env.DB_NAME || 'zhiyu_pdf',
+    }
+    if (env.DB_SOCKET) {
+      if (!path.isAbsolute(env.DB_SOCKET) || env.DB_HOST) throw Error('Invalid DB_SOCKET configuration')
+      return { ...credentials, socketPath: env.DB_SOCKET }
+    }
+    return {
+      ...credentials,
+      host: env.DB_HOST,
+      port: Number(env.DB_PORT || 3306),
       ssl: {
         ca: env.DB_CA_FILE ? readFileSync(env.DB_CA_FILE) : undefined,
         rejectUnauthorized: true,

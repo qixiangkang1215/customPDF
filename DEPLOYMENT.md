@@ -85,11 +85,12 @@ npm ci --omit=dev
 
 ### 3. 配置数据库连接
 
-后台从启动进程的环境变量读取配置。当前代码不会自动读取项目里的 `.env`。设置了 `DB_HOST` 就会使用环境变量方式，否则会尝试使用本机 Windows 私有配置。开发机的私有配置依赖原 Windows 用户，无法直接搬到新服务器。
+后台从启动进程的环境变量读取配置。当前代码不会自动读取项目里的 `.env`。设置 `DB_HOST` 或 `DB_SOCKET` 后使用环境变量，否则会尝试使用本机 Windows 私有配置。开发机的私有配置依赖原 Windows 用户，无法直接搬到新服务器。
 
 | 变量 | 是否必填 | 设置说明 |
 | --- | --- | --- |
-| `DB_HOST` | 独立部署必填 | MySQL 主机名，须匹配数据库证书。不要写 `https://` 或端口 |
+| `DB_HOST` | TCP 连接必填 | MySQL 主机名，须匹配数据库证书。不要写 `https://` 或端口 |
+| `DB_SOCKET` | 与 `DB_HOST` 二选一 | Linux 同机部署可使用 MySQL Unix 套接字的绝对路径，例如 `/tmp/mysql.sock`。服务必须能访问该路径，使用此方式时无需配置 TCP 端口或 CA |
 | `DB_PORT` | 可选 | MySQL 端口，默认 `3306` |
 | `DB_NAME` | 可选 | 默认 `zhiyu_pdf` |
 | `DB_USER` | 必填 | 专用应用账号 |
@@ -216,6 +217,20 @@ curl -fsS https://api.example.org/api/v1/health
 
 在另一台 Windows 电脑上也执行 `(Invoke-RestMethod 'https://api.example.org/api/v1/health').ok`，结果为 `True` 后再配置客户端。后台按直接连接来源记录 IP，代理后的登录记录可能显示代理地址，并共享每分钟 30 次登录、注册、改密请求的限额。
 
+### 当前部署的检查与续期
+
+本仓库发布的 Windows 便携版使用 `https://43.143.210.132/api/v1`。服务运行在 `/opt/zhiyu-api`，通过本机 MySQL 套接字连接数据库。服务配置保存在服务器的 `/etc/zhiyu-api/api.env`，请勿复制到客户端。Nginx 独立站点配置为 `/www/server/panel/vhost/nginx/zhiyu-api-ip.conf`。
+
+`zhiyu-cert-renew.timer` 每六小时检查一次短期 IP 证书，成功续期后通过部署钩子检查并重载 Nginx。请保持公网 80 端口的 `/.well-known/acme-challenge/` 路径可达，并保留 443 端口供客户端使用。更换公网 IP 时应重新申请证书并更新客户端配置。
+
+```bash
+systemctl is-active zhiyu-api zhiyu-cert-renew.timer
+systemctl list-timers zhiyu-cert-renew.timer
+journalctl -u zhiyu-cert-renew.service -n 30 --no-pager
+curl -fsS http://127.0.0.1:17327/api/v1/health
+curl -fsS https://43.143.210.132/api/v1/health
+```
+
 ## 打包和分发前台
 
 1. 在 Windows 构建电脑上退出旧版客户端。备份需要保留的便携版配置。将**项目根目录**的 `api.json` 改为下例，替换成通过健康检查的真实地址。
@@ -237,6 +252,8 @@ curl -fsS https://api.example.org/api/v1/health
 
 3. 打包脚本会构建 `dist`，并将根目录的 `api.json` 复制到 EXE 旁，覆盖上次打包目录中的同名文件。若仅调整已有客户端的服务器地址，直接改 EXE 旁的 `api.json` 并重启即可，无需重新打包。
 4. 压缩并分发 `release\纸屿 PDF\` **整个文件夹**，保留 `resources`、`locales`、DLL 和 `api.json`。用户完整解压后双击 `纸屿 PDF.exe`。目标电脑使用远程 API 时无需安装 Node.js 或 MySQL。当前打包产物未做代码签名。
+
+发布到仓库时，仅提交 `release/纸屿 PDF-<版本>-win-x64.zip`，同步更新 README 下载链接。安装 Git LFS 后在仓库执行 `git lfs install --local`，提交前用 `git lfs ls-files` 核对 ZIP 已纳入 LFS。普通源码克隆不包含解压后的程序目录。
 
 桌面客户端通过 Electron 加载本地资源。`npm.cmd run dev` 仅用于预览网页界面，`npm.cmd run build` 只构建前端资源。发布 Windows 客户端请使用 `npm.cmd run package`。
 

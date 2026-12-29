@@ -55,7 +55,7 @@ $env:ZHIYU_API_URL = 'http://127.0.0.1:17327/api/v1'
 
    旧版若将 `user_sessions.token_hash` 和 `login_logs.session_hash` 存为 `BINARY(32)`，先停止旧版 API，备份后执行一次 [会话摘要迁移脚本](../database/migrate-session-hex.sql)。已使用 `CHAR(64)` 的数据库无需执行。两列使用同一 SHA-256 摘要的小写十六进制文本，退出后会话行删除，登录日志仅清空关联摘要。
 
-3. 在服务管理器中设置 `DB_HOST`、`DB_USER`、`DB_PASSWORD`，可选 `DB_PORT`（默认 3306）、`DB_NAME`（默认 zhiyu_pdf）、`DB_CA_FILE`（私有 CA 的 PEM 文件）和 `PORT`（默认 17327）。环境变量方式会校验 MySQL 证书和主机名，使用证书匹配的数据库主机名。请勿把数据库密码放进前端配置或命令行参数。
+3. 在服务管理器中设置 `DB_USER`、`DB_PASSWORD`，以及 `DB_HOST` 或 `DB_SOCKET` 其中一项。Linux 同机部署可用 `DB_SOCKET` 指定 MySQL Unix 套接字的绝对路径。TCP 连接使用 `DB_HOST` 并验证证书和主机名，可选 `DB_PORT`（默认 3306）及 `DB_CA_FILE`（私有 CA 的 PEM 文件）。`DB_NAME` 默认 zhiyu_pdf，`PORT` 默认 17327。请勿把数据库密码放进前端配置或命令行参数。
 4. 在 `server` 下执行 `npm start`，或从项目根目录执行 `npm run api`。检查 `http://127.0.0.1:17327/api/v1/health`。服务仅绑定回环地址。给多台电脑使用时，通过反向代理提供 HTTPS，透传路径与 Authorization 请求头。账号请求的限速按直连来源地址计算，同一反向代理后共享每分钟 30 次的登录、注册、改密额度。
 5. 将 EXE 旁的 `api.json` 设置为下例格式，将示例地址替换为实际服务地址。打包前可编辑项目根目录同名文件。环境变量 `ZHIYU_API_URL` 的优先级更高。本机独立启动时也可使用 `http://127.0.0.1:17327/api/v1`。留空仅用于当前项目布局下自动启动配套后端。
 
