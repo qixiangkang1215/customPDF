@@ -241,6 +241,8 @@ curl -fsS https://43.143.210.132/api/v1/health
 
 ## 打包和分发前台
 
+打包使用 Windows 的 .NET Framework 4.x 编译器 `%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe` 生成独立的 `卸载纸屿 PDF.exe`，并内嵌本次构建的文件清单与 SHA-256。请在生成清单前完成对程序文件的修改。卸载时仅移除本版原始文件，主程序退出后才能卸载。卸载程序退出后通过系统 Windows PowerShell 清理自身和空目录。如果策略限制自动清理，可在退出后手动删除剩下的卸载程序。
+
 1. 在 Windows x64 构建电脑上退出旧版客户端。打包使用系统自带的 `tar.exe`，需要支持 7zip 格式和 LZMA2 压缩。检查**项目根目录**的 `api.json`，使用自建后台时将 `releaseBaseUrl` 改为通过健康检查的 HTTPS 地址。`baseUrl` 仅供源码运行使用。
 
    ```json

@@ -1,5 +1,5 @@
 {
-  "version": "1.0.2",
-  "notes": "云草稿中的 PDF 和编辑内容已加密存储，本机缓存不变。\n保留开放注册，每个 IP 每小时最多请求 10 次，24 小时内最多注册 3 个账号。\n每个账号可保存最多 100 份云草稿，总容量为 1 GiB。\n同一账号在 15 分钟内连续登录失败 5 次，将暂停登录 15 分钟。\n新增简体中文、繁体中文和英语的安全及容量提示。",
-  "url": "https://github.com/qixiangkang1215/customPDF/blob/main/release/%E7%BA%B8%E5%B1%BF%20PDF-1.0.2-win-x64.7z?raw=true"
+  "version": "1.0.3",
+  "notes": "便携版新增卸载程序，卸载时保留个人文档、草稿和已修改的配置。\n手动检查到新版本后显示升级说明，并询问是否下载安装。\n支持校验下载的 7z 安装包，自动解压到新目录并保留旧版。",
+  "url": "https://github.com/qixiangkang1215/customPDF/blob/main/release/%E7%BA%B8%E5%B1%BF%20PDF-1.0.3-win-x64.7z?raw=true"
 }

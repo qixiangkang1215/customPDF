@@ -60,6 +60,7 @@ declare global {
       ) => Promise<AccountResult>
       checkUpdates: () => Promise<Release>
       openRelease: (version: string) => Promise<boolean>
+      installRelease: (version: string) => Promise<{ executable?: string; error?: string }>
       font: (family: string, bold: boolean, italic: boolean) => Promise<Bytes | null>
       control: (action: string) => void
       onMaximizedChange: (callback: (maximized: boolean) => void) => () => void

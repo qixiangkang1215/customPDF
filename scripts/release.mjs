@@ -26,7 +26,10 @@ export function releaseNotes(args, previousArchive) {
   return notes
 }
 
-export function publicationSql({ version, notes, url }) {
+export function publicationSql({ version, notes, url, sha256 }) {
+  // Only add the digest after packaging. The embedded updates.json is part of the archive.
+  if (!/^[a-f0-9]{64}$/.test(sha256) || url.includes('#')) throw Error('无效的发布校验信息')
+  url += '#sha256=' + sha256
   const sqlText = (text) => 'CONVERT(0x' + Buffer.from(text).toString('hex') + ' USING utf8mb4)'
   return `-- Verify the download before publishing v${version} to existing clients.
 INSERT INTO zhiyu_pdf.app_versions (version, notes, url, published_at)

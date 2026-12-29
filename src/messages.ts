@@ -246,6 +246,49 @@ export const messages = {
   跳过此版本: ['略過此版本', 'Skip version'],
   稍后提醒: ['稍後提醒', 'Later'],
   前往下载: ['前往下載', 'Download'],
+  下载并安装: ['下載並安裝', 'Download and install'],
+  '下载并安装新版本？': ['下載並安裝新版本？', 'Download and install the update?'],
+  '下载新版本？': ['下載新版本？', 'Download the update?'],
+  '请在浏览器中登录有仓库访问权限的 GitHub 账号。': [
+    '請在瀏覽器中登入有儲存庫存取權限的 GitHub 帳號。',
+    'Sign in to GitHub in your browser with access to the repository.',
+  ],
+  '选择下载的 7z 后，将校验并解压到压缩包旁的新目录，保留旧版。': [
+    '選取下載的 7z 後，將驗證並解壓縮至壓縮檔旁的新資料夾，保留舊版。',
+    'Select the downloaded 7z file to verify and extract it to a new folder beside the archive. Your current version will be kept.',
+  ],
+  '此更新仅支持手动下载安装。': [
+    '此更新僅支援手動下載安裝。',
+    'This update requires manual installation.',
+  ],
+  暂未提供下载链接: ['暫未提供下載連結', 'No download link is available yet.'],
+  确认下载: ['確認下載', 'Download'],
+  重新下载: ['重新下載', 'Download again'],
+  下载完成后选择安装包: ['下載完成後選擇安裝檔', 'Select the file after downloading'],
+  '已下载，选择 7z': ['已下載，選擇 7z', 'Already downloaded? Select 7z'],
+  '选择 7z 并安装': ['選擇 7z 並安裝', 'Select 7z and install'],
+  '正在校验并解压…': ['正在驗證並解壓縮…', 'Verifying and extracting…'],
+  '请选择完整的新版 7z 安装包': [
+    '請選取完整的新版 7z 安裝檔',
+    'Select the full 7z archive for this update.',
+  ],
+  '安装包校验失败，请确认版本或重新下载': [
+    '安裝檔驗證失敗，請確認版本或重新下載',
+    'Verification failed. Check the version or download the file again.',
+  ],
+  '安装包版本不符，请重新下载': [
+    '安裝檔版本不符，請重新下載',
+    'Wrong version. Download the file again.',
+  ],
+  '解压失败，请检查磁盘空间、目录权限和系统 7z 支持': [
+    '解壓縮失敗，請檢查磁碟空間、資料夾權限和系統 7z 支援',
+    'Extraction failed. Check free space, folder permissions and system 7z support.',
+  ],
+  新版已就绪: ['新版已就緒', 'Update ready'],
+  '请保存工作并退出旧版，再运行以下程序。': [
+    '請儲存工作並結束舊版，再執行以下程式。',
+    'Save your work and quit the current version before running this program.',
+  ],
   '正在检查更新…': ['正在檢查更新…', 'Checking for updates…'],
   已是最新版本: ['已是最新版本', 'Up to date'],
   本版更新: ['本版更新', "What's new"],
@@ -663,5 +706,17 @@ export const messages = {
   '新增简体中文、繁体中文和英语的安全及容量提示。': [
     '新增簡體中文、繁體中文和英文的安全及容量提示。',
     'Security and storage messages are available in Simplified Chinese, Traditional Chinese and English.',
+  ],
+  '便携版新增卸载程序，卸载时保留个人文档、草稿和已修改的配置。': [
+    '可攜版新增解除安裝程式，解除安裝時保留個人文件、草稿和已修改的設定。',
+    'The portable edition now includes an uninstaller that keeps your documents, drafts and modified settings.',
+  ],
+  '手动检查到新版本后显示升级说明，并询问是否下载安装。': [
+    '手動檢查到新版本後顯示更新說明，並詢問是否下載安裝。',
+    'Manual update checks now show release notes and ask whether to download and install the update.',
+  ],
+  '支持校验下载的 7z 安装包，自动解压到新目录并保留旧版。': [
+    '可驗證下載的 7z 安裝檔，自動解壓縮到新資料夾並保留舊版。',
+    'Verify the downloaded 7z archive and extract it to a new folder while keeping your current version.',
   ],
 } as const

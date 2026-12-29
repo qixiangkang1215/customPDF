@@ -15,6 +15,9 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import { NtExecutable, NtExecutableResource, Resource, Data } from 'resedit'
 import { nextVersion, publicationSql, releaseNotes } from './release.mjs'
+import { downloadUrl } from '../electron/updates.cjs'
+import { checksum } from '../electron/portable.cjs'
+import { buildUninstaller } from './uninstall/build.mjs'
 const require = createRequire(import.meta.url)
 if (process.platform !== 'win32' || process.arch !== 'x64')
   throw Error('请使用 Windows x64 版 Node.js 打包')
@@ -35,10 +38,7 @@ const archive = archiveName(version)
 const target = path.join('release', archive)
 if (existsSync(target)) throw Error('已有同版本压缩包，已停止打包：' + target)
 const notes = releaseNotes(process.argv.slice(2), 'release/' + archiveName(pkg.version))
-const url =
-  'https://github.com/qixiangkang1215/customPDF/blob/main/release/' +
-  encodeURIComponent(archive) +
-  '?raw=true'
+const url = downloadUrl(version)
 const update = { version, notes, url }
 const json = (data) => JSON.stringify(data, null, 2) + '\n'
 const changelog = read('CHANGELOG.md')
@@ -119,6 +119,7 @@ for (const license of [
   notices.push(license + '\n' + readFileSync('node_modules/' + license, 'utf8'))
 }
 writeFileSync(out + '/THIRD_PARTY.txt', notices.join('\n\n'))
+await buildUninstaller(out, version, icon)
 const packed = path.join(stage, archive)
 console.log('正在压缩 ' + archive)
 execFileSync(
@@ -138,6 +139,7 @@ execFileSync(
 
 // Read the archive back before replacing the last working build.
 execFileSync(tar, ['-xOf', packed], { stdio: ['ignore', 'ignore', 'inherit'] })
+const sha256 = await checksum(packed)
 const destination = path.join('release', productName)
 const previous = path.join(stage, 'previous')
 const size = (statSync(packed).size / 2 ** 20).toFixed(2)
@@ -179,7 +181,7 @@ try {
     backup.set(file, readFileSync(file))
     writeFileSync(file, data)
   }
-  writeFileSync(sql, publicationSql(update), { flag: 'wx' })
+  writeFileSync(sql, publicationSql({ ...update, sha256 }), { flag: 'wx' })
 } catch (error) {
   for (const [file, data] of backup) writeFileSync(file, data)
   if (!existsSync(packed)) renameSync(target, packed)

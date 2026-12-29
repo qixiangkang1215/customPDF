@@ -299,8 +299,32 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.releaseActions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.modal:lang(en):has(.releaseActions) {
+  width: min(540px, 95vw);
+}
 .releaseActions .link {
   margin-right: auto;
+}
+.modal .releaseNotes {
+  max-height: 30vh;
+  overflow-y: auto;
+  line-height: 1.6;
+}
+.updateGuide {
+  border-radius: 10px;
+  background: #f4f7fc;
+  color: #405577;
+  line-height: 1.7;
+  font-size: 13px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+}
+.updateError {
+  color: #b42318;
 }
 .versionCheck {
   margin-top: 14px;

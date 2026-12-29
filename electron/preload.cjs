@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('desktop', {
   library: (action, data) => ipcRenderer.invoke('library', action, data),
   checkUpdates: () => ipcRenderer.invoke('check-updates'),
   openRelease: (version) => ipcRenderer.invoke('open-release', version),
+  installRelease: (version) => ipcRenderer.invoke('install-release', version),
   control: (action) => ipcRenderer.invoke('window', action),
   onMaximizedChange: (callback) => {
     let initial = true

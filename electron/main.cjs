@@ -1,5 +1,6 @@
 const { app, BrowserWindow, dialog, ipcMain, protocol, net, session, shell } = require('electron')
 const client = require('./api.cjs')
+const { installPortable } = require('./portable.cjs')
 const fs = require('node:fs/promises')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
@@ -100,15 +101,38 @@ async function start() {
     return result
   })
   let release = null
+  let installing = false
   handle('library', (action, data) => auth.library(action, data))
   handle('check-updates', async () => {
     release = await auth.check()
-    return release
+    const { sha256, ...info } = release
+    return { ...info, canInstall: Boolean(sha256) && process.platform === 'win32' }
   })
   handle('open-release', async (version) => {
     if (!release?.url || version !== release.version) return false
     await shell.openExternal(release.url)
     return true
+  })
+  handle('install-release', async (version) => {
+    const target = release
+    if (installing || !target?.sha256 || version !== target.version || process.platform !== 'win32')
+      return { error: '版本已变化，请重新检查更新' }
+    installing = true
+    try {
+      const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+        defaultPath: app.getPath('downloads'),
+        properties: ['openFile'],
+        filters: [{ name: '7z', extensions: ['7z'] }],
+      })
+      if (canceled || !filePaths.length) return {}
+      const result = await installPortable(filePaths[0], target)
+      if (result.executable) shell.showItemInFolder(result.executable)
+      return result
+    } catch {
+      return { error: '解压失败，请检查磁盘空间、目录权限和系统 7z 支持' }
+    } finally {
+      installing = false
+    }
   })
   handle('font', async (family, bold, italic) => {
     const file = systemFonts.get(family)?.[(bold ? 1 : 0) + (italic ? 2 : 0)]

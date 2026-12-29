@@ -44,6 +44,7 @@ export type AccountResult = {
 export type Release = {
   error?: string
   available?: boolean
+  canInstall?: boolean
   version?: string
   notes?: string
   url?: string
@@ -458,6 +459,7 @@ export function useRelease(user: User | undefined, save: (patch: Partial<User>) 
       if (!manual && result.available && result.version && user?.skippedVersion !== result.version) {
         setPrompt(true)
       } else setPrompt(false)
+      return result
     } catch {
       setInfo({ error: tr('暂时无法检查更新') })
     } finally {
@@ -478,6 +480,129 @@ export function useRelease(user: User | undefined, save: (patch: Partial<User>) 
   return { info, checking, prompt, setPrompt, check, skip }
 }
 
+function UpdatePrompt({
+  info,
+  current,
+  cancel,
+  close,
+}: {
+  info: Release
+  current: string
+  cancel: () => void
+  close: () => void
+}) {
+  const [download, setDownload] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, warn] = useState('')
+  const [installed, setInstalled] = useState('')
+  async function open() {
+    warn('')
+    try {
+      if (await window.desktop!.openRelease(info.version!)) {
+        if (info.canInstall) setDownload(true)
+        else close()
+        return
+      }
+    } catch {
+      /* 提示用户重试 */
+    }
+    warn(tr('无法打开下载页，请重新检查更新'))
+  }
+  async function install() {
+    warn('')
+    setBusy(true)
+    try {
+      const result = await window.desktop!.installRelease(info.version!)
+      if (result.executable) setInstalled(result.executable)
+      if (result.error) warn(translateMessage(result.error))
+    } catch {
+      warn(tr('版本已变化，请重新检查更新'))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const title = installed
+    ? tr('新版已就绪')
+    : download
+      ? tr('下载完成后选择安装包')
+      : info.canInstall
+        ? tr('下载并安装新版本？')
+        : tr('下载新版本？')
+  return (
+    <Modal title={title} close={close}>
+      <div className="releaseInfo">
+        <img src="./logo.svg" alt="" />
+        <div>
+          <h2>纸屿 PDF v{info.version}</h2>
+          <span>
+            {tr('当前版本 v')}
+            {current}
+          </span>
+        </div>
+      </div>
+      {installed ? (
+        <>
+          <p>{tr('请保存工作并退出旧版，再运行以下程序。')}</p>
+          <p className="releaseNotes">{installed}</p>
+          <div className="releaseActions">
+            <button className="primary" onClick={close}>
+              {tr('关闭')}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          {!download && (
+            <p className="releaseNotes">{info.notes?.split('\n').map(translateMessage).join('\n')}</p>
+          )}
+          <div className="updateGuide">
+            {download ? (
+              <strong>纸屿 PDF-{info.version}-win-x64.7z</strong>
+            ) : (
+              <div>{tr('请在浏览器中登录有仓库访问权限的 GitHub 账号。')}</div>
+            )}
+            <div>
+              {info.canInstall
+                ? tr('选择下载的 7z 后，将校验并解压到压缩包旁的新目录，保留旧版。')
+                : tr('此更新仅支持手动下载安装。')}
+            </div>
+          </div>
+          {error && (
+            <p className="updateError" role="alert">
+              {error}
+            </p>
+          )}
+          {busy ? (
+            <p className="updateStatus" role="status">
+              <RefreshCw className="spin" size={16} />
+              {tr('正在校验并解压…')}
+            </p>
+          ) : (
+            <div className="releaseActions">
+              <button className="link" onClick={cancel}>
+                {tr('取消')}
+              </button>
+              {info.canInstall && !download && (
+                <button className="secondary" onClick={install}>
+                  {tr('已下载，选择 7z')}
+                </button>
+              )}
+              <button className={download && info.canInstall ? 'secondary' : 'primary'} onClick={open}>
+                {download ? tr('重新下载') : tr('确认下载')} <ExternalLink />
+              </button>
+              {download && info.canInstall && (
+                <button className="primary" onClick={install}>
+                  {tr('选择 7z 并安装')}
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </Modal>
+  )
+}
+
 export function About({
   release,
   version,
@@ -490,15 +615,11 @@ export function About({
   close: () => void
 }) {
   const { info, checking, check, skip } = release
-  const [error, warn] = useState('')
-  async function open() {
-    if (!info?.version) return
-    try {
-      if (await window.desktop!.openRelease(info.version)) return
-    } catch {
-      /* 提示用户重试 */
-    }
-    warn(tr('无法打开下载页，请重新检查更新'))
+  const [confirm, setConfirm] = useState<string>()
+  if (info?.available && info.url && info.version && confirm === info.version) {
+    return (
+      <UpdatePrompt info={info} current={version} close={close} cancel={() => setConfirm(undefined)} />
+    )
   }
   return (
     <Modal title={info?.available ? tr('发现新版本') : tr('关于与更新')} close={close}>
@@ -518,7 +639,7 @@ export function About({
           <p className="releaseNotes">
             {info.notes?.split('\n').map(translateMessage).join('\n') || tr('有新版本可用。')}
           </p>
-          {error && <p role="alert">{translateMessage(error)}</p>}
+          {!info.url && <p role="status">{tr('暂未提供下载链接')}</p>}
           <div className="releaseActions">
             <button
               className="link"
@@ -532,8 +653,8 @@ export function About({
               {tr('稍后提醒')}
             </button>
             {info.url && (
-              <button className="primary" onClick={open}>
-                {tr('前往下载')} <ExternalLink />
+              <button className="primary" disabled={checking} onClick={() => setConfirm(info.version)}>
+                {info.canInstall ? tr('下载并安装') : tr('前往下载')}
               </button>
             )}
           </div>
@@ -555,13 +676,13 @@ export function About({
       <button
         className="versionCheck"
         disabled={checking}
-        onClick={() => {
-          warn('')
-          void check(true)
+        onClick={async () => {
+          const result = await check(true)
+          if (result?.available && result.url) setConfirm(result.version)
         }}
       >
         {checking ? <RefreshCw className="spin" size={16} /> : <CircleArrowUp size={17} />}
-        {tr('检查更新')}
+        {checking ? tr('正在检查更新…') : tr('检查更新')}
       </button>
     </Modal>
   )

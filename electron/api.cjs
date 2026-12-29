@@ -4,7 +4,7 @@ const fs = require('node:fs/promises')
 const { existsSync } = require('node:fs')
 const { promisify } = require('node:util')
 const { scrypt, timingSafeEqual } = require('node:crypto')
-const { newer } = require('./updates.cjs')
+const { releaseInfo } = require('./updates.cjs')
 
 const endpoints = {
   login: ['POST', '/auth/login'],
@@ -232,14 +232,7 @@ function client(folder) {
     try {
       const result = await request('GET', '/releases/latest')
       if (result.error) return result
-      const { version, notes, url } = result
-      const available = newer(version, app.getVersion())
-      if (url) {
-        const parsed = new URL(url)
-        if (parsed.protocol !== 'https:' || parsed.username || parsed.password || url.length > 2048)
-          throw Error()
-      }
-      return { online: true, version, notes, available, url: available ? url : '' }
+      return releaseInfo(result, app.getVersion())
     } catch {
       return { error: '无法检查更新，请检查网络和 API 配置' }
     }

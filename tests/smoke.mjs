@@ -997,6 +997,27 @@ try {
   await loginAgain()
   await p.locator('.aboutButton').click()
   await p.getByText('发现新版本').waitFor()
+  if (!exe || (await p.evaluate(() => !!window.desktop.installRelease))) {
+    await click('检查更新')
+    await p.getByRole('dialog', { name: '下载新版本？' }).waitFor()
+    await click('取消')
+    const url = updates.downloadUrl('2.0.0')
+    backend.state.release.url = url + '#sha256=' + 'a'.repeat(64)
+    await click('检查更新')
+    await p.getByRole('dialog', { name: '下载并安装新版本？' }).waitFor()
+    await shot('update-confirm')
+    await app.evaluate(({ shell, dialog }) => {
+      shell.openExternal = async (link) => {
+        globalThis.openedLink = link
+      }
+      dialog.showOpenDialog = async () => ({ canceled: true, filePaths: [] })
+    })
+    await click('确认下载')
+    await click('选择 7z 并安装')
+    await btn('重新下载').waitFor()
+    assert.equal(await app.evaluate(() => globalThis.openedLink), url)
+    await click('取消')
+  }
   await click('稍后提醒')
   console.log('verified update notification, version skip and manual review')
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close())

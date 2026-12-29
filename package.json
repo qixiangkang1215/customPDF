@@ -2,7 +2,7 @@
   "name": "cutom-pdf",
   "productName": "纸屿 PDF",
   "private": true,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "engines": {
     "node": ">=22.13.0"
   },
