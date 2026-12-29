@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import { FileSearch, FilePenLine, Columns2, Repeat2, Combine, Scissors, X, FileText } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -65,7 +66,7 @@ declare global {
       remember: (file: File) => Promise<string | undefined>
       forget: (ids: string[]) => Promise<void>
       reopen: (id: string) => Promise<Bytes | null>
-      save: (name: string, data: Bytes) => Promise<boolean>
+      save: (name: string, data: Bytes, locale: string) => Promise<boolean>
     }
   }
 }
@@ -120,18 +121,18 @@ export function ExitDialog({
       onCancel={cancel}
       onKeyDown={(e) => e.stopPropagation()}
     >
-      <h2 id="exitTitle">{logout ? '退出当前账号？' : '退出纸屿 PDF？'}</h2>
+      <h2 id="exitTitle">{logout ? tr('退出当前账号？') : tr('退出纸屿 PDF？')}</h2>
       <p id="exitMessage">
         {logout
-          ? '退出后将返回登录页面，已暂存的草稿会保留。'
-          : '将关闭应用，已保存的文件和草稿会保留。'}
+          ? tr('退出后将返回登录页面，已暂存的草稿会保留。')
+          : tr('将关闭应用，已保存的文件和草稿会保留。')}
       </p>
       <div className="draftChoices">
         <button className="secondary" onClick={cancel}>
-          取消
+          {tr('取消')}
         </button>
         <button className="primary" onClick={confirm}>
-          确认退出
+          {tr('确认退出')}
         </button>
       </div>
     </dialog>,
@@ -155,7 +156,7 @@ export function Controls({ managedClose = false }: { managedClose?: boolean }) {
     return () => window.removeEventListener('beforeunload', requestExit)
   }, [desktop, managedClose])
   if (!desktop) return null
-  const resize = maximized ? '还原' : '最大化'
+  const resize = maximized ? tr('还原') : tr('最大化')
   return (
     <div className="controls">
       {exiting && (
@@ -167,7 +168,7 @@ export function Controls({ managedClose = false }: { managedClose?: boolean }) {
           }}
         />
       )}
-      <button title="最小化" aria-label="最小化" onClick={() => desktop.control('min')}>
+      <button title={tr('最小化')} aria-label={tr('最小化')} onClick={() => desktop.control('min')}>
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="M2 8.5h12" />
         </svg>
@@ -181,7 +182,7 @@ export function Controls({ managedClose = false }: { managedClose?: boolean }) {
           )}
         </svg>
       </button>
-      <button title="关闭" aria-label="关闭" onClick={() => desktop.control('close')}>
+      <button title={tr('关闭')} aria-label={tr('关闭')} onClick={() => desktop.control('close')}>
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="M3 3l10 10M13 3 3 13" />
         </svg>
@@ -208,7 +209,7 @@ export function Modal({
       <div className="modal" role="dialog" aria-label={title}>
         <header>
           <h2>{title}</h2>
-          <button className="icon" title="关闭窗口" onClick={close}>
+          <button className="icon" title={tr('关闭窗口')} onClick={close}>
             <X size={19} />
           </button>
         </header>

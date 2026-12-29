@@ -1,6 +1,5 @@
 {
-  "version": "1.0.0",
-  "notes": "支持本机账号、个人资料、版本提醒和单窗口运行。",
-  "feed": "",
-  "url": ""
+  "version": "1.0.1",
+  "notes": "登录页和设置支持切换简体中文、繁体中文和英语，并在本机记住选择。\n关于与更新可离线查看本版升级内容。\n每次打包自动递增版本号，保留历史版本和升级记录。",
+  "url": "https://github.com/qixiangkang1215/customPDF/blob/main/release/%E7%BA%B8%E5%B1%BF%20PDF-1.0.1-win-x64.7z?raw=true"
 }

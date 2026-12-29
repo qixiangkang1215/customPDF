@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import type { PageViewport } from 'pdfjs-dist'
 import { lineSpacing, type TextBlock } from './editing'
 
@@ -56,7 +57,7 @@ export function paginate(
     if (baseline + block.size * 0.24 > bottom && (i > 0 || !original.ids.length)) {
       nextPage()
       baseline = margin + block.size
-      if (baseline + block.size * 0.24 > bottom) throw Error('单行文字高于页面，请减小字号。')
+      if (baseline + block.size * 0.24 > bottom) throw Error(tr('单行文字高于页面，请减小字号。'))
     }
     plan.lines.push({ page: plan.added, offset: baseline - start })
   }
@@ -81,7 +82,7 @@ export function paginate(
     if (group.bottom + offset > bottom + 0.5 && (offset > 0 || plan.added > 0)) {
       nextPage()
       const height = group.bottom - group.top
-      if (height > extent + 0.5) throw Error('有跨越整页的图形，无法在新页中完整放置。')
+      if (height > extent + 0.5) throw Error(tr('有跨越整页的图形，无法在新页中完整放置。'))
       offset = Math.min(margin, Math.max(0, (extent - height) / 2)) - group.top
     }
     for (const item of group.items) plan.objects.set(item.index, { page: plan.added, offset })

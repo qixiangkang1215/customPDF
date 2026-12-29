@@ -1,10 +1,10 @@
 # 纸屿 PDF
 
-中文 Windows 桌面工具，使用 Electron、React、TypeScript、PDF.js、PDFium 和 pdf-lib。账号、个人资料、偏好和版本检查使用 Node.js API 和 MySQL。文件解析、编辑和导出都在本机完成。
+支持简体中文、繁体中文和英语的 Windows 桌面工具，使用 Electron、React、TypeScript、PDF.js、PDFium 和 pdf-lib。账号、个人资料、偏好和版本检查使用 Node.js API 和 MySQL。文件解析、编辑和导出都在本机完成。
 
 ## 下载 Windows 便携版
 
-**[下载纸屿 PDF 1.0.0 · Windows x64 便携版（7z，约 116 MiB）](https://github.com/qixiangkang1215/customPDF/blob/main/release/%E7%BA%B8%E5%B1%BF%20PDF-1.0.0-win-x64.7z?raw=true)**
+**[下载纸屿 PDF 1.0.1 · Windows x64 便携版（7z，约 116 MiB）](https://github.com/qixiangkang1215/customPDF/blob/main/release/%E7%BA%B8%E5%B1%BF%20PDF-1.0.1-win-x64.7z?raw=true)**
 
 登录有仓库访问权限的 GitHub 账号后下载。若浏览器打开了文件预览，点击 **Download raw file**。用支持 7z 的解压工具将压缩包完整解压到新目录，进入「纸屿 PDF」文件夹，双击 `纸屿 PDF.exe`，联网登录或创建账号即可使用。请保留 EXE 旁的配置文件和其他目录。无需安装 Node.js、Git 或 MySQL。
 
@@ -124,16 +124,20 @@ npm.cmd start
 
 ## 版本与更新
 
+在登录页右上角或「设置 → 界面语言」选择简体中文、繁體中文或 English，即时生效。语言偏好保存在当前设备，退出账号或重启后仍会保留。文件名和 PDF 原文不随界面语言改变。
+
 「关于与更新」显示当前程序版本并支持手动检查。程序在登录后和每隔 6 小时检查一次，正在编辑文档时延后到返回工作台再提示。可稍后提醒或跳过指定版本。跳过后仍可手动查看。只有主动点击「前往下载」才会打开浏览器，程序不会自行安装更新。
 
-程序从 API 读取 `app_versions`，按三段数字的大小选择已发布的最高版本。旧版 `updates.json` 已停用。后端账号只有版本读取权限。发布人员用有写入权限的数据库账号创建草稿，待相应版本已打包并上传后，再填写真实的 HTTPS 下载页并设置发布时间。以下示例只创建草稿。
+「本版更新」使用随包提供的 `updates.json`，离线也能查看。历史说明见[升级记录](CHANGELOG.md)。打包时建议逐条指定面向用户的升级内容。
 
-```sql
-INSERT INTO zhiyu_pdf.app_versions (version, notes, url, published_at)
-VALUES ('1.1.0', '在此填写更新说明', '', NULL);
+```powershell
+npm.cmd run package -- --notes "新增功能说明" --notes "修复问题说明"
+npm.cmd run test:package
 ```
 
-发布时同步更新 `package.json` 及锁文件中的版本。`published_at` 为空或在未来的记录不会提示，下载页为空时只展示更新说明。
+每次成功打包递增末位版本号，例如 1.0.1 → 1.0.2。脚本同步更新项目版本、锁文件、EXE、压缩包、升级说明和本页下载链接，保留旧版 7z。省略 `--notes` 时使用上次提交便携包以来的非合并提交标题。没有新提交时需手动提供说明。开发、构建与测试不会递增版本号。
+
+线上更新检查仍由 API 查询 `app_versions`。上传并确认新包可下载后，发布人员可在 MySQL 管理端执行本地生成的 `release/publish-<版本>.sql`，向旧客户端发布版本、说明和下载地址。私有仓库下载需要访问权限。打包和推送均不会自动修改线上数据库。
 
 ## MySQL 表结构
 

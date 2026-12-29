@@ -1,3 +1,5 @@
+import { tr, locale, translateMessage } from './i18n'
+import { LanguageSelect } from './LanguageSelect'
 import { useEffect, useState, useRef, type FormEvent } from 'react'
 import {
   ArrowRight,
@@ -36,6 +38,7 @@ export type AccountResult = {
   user?: User | null
   error?: string
   version?: string
+  notes?: string
   canMigrate?: boolean
 }
 export type Release = {
@@ -69,9 +72,13 @@ function Password({ label, id, fresh = false }: { label: string; id: string; fre
           required
           maxLength={128}
           autoComplete={fresh ? 'new-password' : 'current-password'}
-          placeholder={fresh ? '至少 8 位字符' : '请输入密码'}
+          placeholder={fresh ? tr('至少 8 位字符') : tr('请输入密码')}
         />
-        <button type="button" title={visible ? '隐藏密码' : '显示密码'} onClick={() => toggle(!visible)}>
+        <button
+          type="button"
+          title={visible ? tr('隐藏密码') : tr('显示密码')}
+          onClick={() => toggle(!visible)}
+        >
           {visible ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
       </div>
@@ -124,26 +131,27 @@ export function Login({
           <img src="./logo.svg" alt="" />
           纸屿 <strong>PDF</strong>
         </div>
+        <LanguageSelect />
         <Controls />
       </header>
       <section className="welcome">
         <div>
-          <h1>专注阅读，自在编辑</h1>
-          <p>从一页文字，到一整份 PDF。</p>
+          <h1>{tr('专注阅读，自在编辑')}</h1>
+          <p>{tr('从一页文字，到一整份 PDF。')}</p>
         </div>
       </section>
       <section className="authPane">
         <form className="accountForm" key={String(register) + String(migrate)} onSubmit={submit}>
-          <h2>{migrate ? '迁移本机账号' : register ? '创建账号' : '欢迎回来'}</h2>
+          <h2>{migrate ? tr('迁移本机账号') : register ? tr('创建账号') : tr('欢迎回来')}</h2>
           <p>
             {migrate
-              ? '输入旧账号和密码以同步资料和文件记录。点击暂存会同步完整 PDF。'
+              ? tr('输入旧账号和密码以同步资料和文件记录。点击暂存会同步完整 PDF。')
               : register
-                ? '注册后可在连接同一服务的电脑上登录。'
-                : '登录后同步收藏和文件记录。点击暂存会同步完整 PDF 和编辑内容。'}
+                ? tr('注册后可在连接同一服务的电脑上登录。')
+                : tr('登录后同步收藏和文件记录。点击暂存会同步完整 PDF 和编辑内容。')}
           </p>
           <div className="accountField">
-            <label htmlFor="username">账号</label>
+            <label htmlFor="username">{tr('账号')}</label>
             <div className="withIcon">
               <UserRound size={18} />
               <input
@@ -155,26 +163,32 @@ export function Login({
                 value={username}
                 placeholder={
                   register
-                    ? '2–32 位，支持中文、字母和数字'
+                    ? tr('2–32 位，支持中文、字母和数字')
                     : migrate
-                      ? '请输入原本机账号'
-                      : '请输入账号'
+                      ? tr('请输入原本机账号')
+                      : tr('请输入账号')
                 }
                 onChange={(e) => setName(e.target.value)}
               />
             </div>
           </div>
-          <Password id="password" label="密码" fresh={register} />
-          {register && <Password id="repeat" label="确认密码" fresh />}
+          <Password id="password" label={tr('密码')} fresh={register} />
+          {register && <Password id="repeat" label={tr('确认密码')} fresh />}
           <div className="accountError" role="alert">
-            {error}
+            {translateMessage(error)}
           </div>
           <button className="primary" disabled={busy}>
-            {busy ? '请稍候…' : migrate ? '确认迁移并登录' : register ? '注册并登录' : '登录'}
+            {busy
+              ? tr('请稍候…')
+              : migrate
+                ? tr('确认迁移并登录')
+                : register
+                  ? tr('注册并登录')
+                  : tr('登录')}
             <ArrowRight size={18} />
           </button>
           <div className="swapAuth">
-            {register || migrate ? '已有账号？' : '首次使用？'}
+            {register || migrate ? tr('已有账号？') : tr('首次使用？')}
             <button
               type="button"
               className="link"
@@ -185,7 +199,7 @@ export function Login({
                 warn('')
               }}
             >
-              {register || migrate ? '返回登录' : '创建账号'}
+              {register || migrate ? tr('返回登录') : tr('创建账号')}
             </button>
             {canMigrate && !register && !migrate && (
               <button
@@ -198,13 +212,13 @@ export function Login({
                   warn('')
                 }}
               >
-                迁移本机账号
+                {tr('迁移本机账号')}
               </button>
             )}
           </div>
         </form>
         <footer>
-          <ShieldCheck size={16} /> 文档在本地处理 <span>v{version}</span>
+          <ShieldCheck size={16} /> {tr('文档在本地处理')} <span>v{version}</span>
         </footer>
       </section>
     </main>
@@ -230,19 +244,20 @@ function LoginHistory() {
       active = false
     }
   }, [])
-  if (!logs?.length) return <p>{error || (logs ? '暂无登录记录' : '正在读取登录记录…')}</p>
-  const date = (ms: number) => new Date(ms).toLocaleString('zh-CN', { hour12: false })
-  const reasons = { logout: '已退出', expired: '已过期', password_changed: '改密失效' }
+  if (!logs?.length)
+    return <p>{translateMessage(error) || (logs ? tr('暂无登录记录') : tr('正在读取登录记录…'))}</p>
+  const date = (ms: number) => new Date(ms).toLocaleString(locale, { hour12: false })
+  const reasons = { logout: tr('已退出'), expired: tr('已过期'), password_changed: tr('改密失效') }
   return (
     <div className="loginHistory">
-      <p>最近 100 条记录 · 本机运行的后台通常显示 127.0.0.1</p>
+      <p>{tr('最近 100 条记录 · 本机运行的后台通常显示 127.0.0.1')}</p>
       <table>
         <thead>
           <tr>
-            <th>登录时间</th>
-            <th>来源 IP</th>
-            <th>状态</th>
-            <th>会话结束时间</th>
+            <th>{tr('登录时间')}</th>
+            <th>{tr('来源 IP')}</th>
+            <th>{tr('状态')}</th>
+            <th>{tr('会话结束时间')}</th>
           </tr>
         </thead>
         <tbody>
@@ -252,12 +267,12 @@ function LoginHistory() {
               <td>{row.ip}</td>
               <td className={row.status}>
                 {row.status === 'failed'
-                  ? '失败'
+                  ? tr('失败')
                   : row.endReason
                     ? reasons[row.endReason]
                     : row.source === 'register'
-                      ? '注册登录'
-                      : '成功'}
+                      ? tr('注册登录')
+                      : tr('成功')}
               </td>
               <td>{row.logoutTime ? date(row.logoutTime) : '—'}</td>
             </tr>
@@ -308,7 +323,7 @@ export function Profile({
       if (!result.user) return warn(result.error || failure)
       setUser(result.user)
       if (password) form.reset()
-      notice(password ? '密码已更新' : '个人资料已保存')
+      notice(password ? tr('密码已更新') : tr('个人资料已保存'))
     } catch {
       warn(failure)
     } finally {
@@ -321,7 +336,7 @@ export function Profile({
     try {
       const result = await window.desktop!.account('logout')
       if (result.error) return warn(result.error)
-      setUser(null, result.localOnly ? '本机已退出，服务端未确认退出时间。' : undefined)
+      setUser(null, result.localOnly ? tr('本机已退出，服务端未确认退出时间。') : undefined)
     } catch {
       warn(failure)
     } finally {
@@ -339,13 +354,13 @@ export function Profile({
         </button>
         <button className="secondary" onClick={() => setConfirmLogout(true)} disabled={busy}>
           <LogOut size={16} />
-          退出登录
+          {tr('退出登录')}
         </button>
       </aside>
       {confirmLogout && <ExitDialog logout cancel={() => setConfirmLogout(false)} confirm={logout} />}
       <div className="profileDetails">
         <nav>
-          {['个人资料', '修改密码', '登录记录'].map((title, i) => (
+          {[tr('个人资料'), tr('修改密码'), tr('登录记录')].map((title, i) => (
             <button
               key={title}
               disabled={busy}
@@ -366,14 +381,14 @@ export function Profile({
           <form className="accountForm" key={String(password)} onSubmit={submit}>
             {password ? (
               <>
-                <Password id="oldPassword" label="当前密码" />
-                <Password id="password" label="新密码" fresh />
-                <Password id="repeat" label="确认新密码" fresh />
+                <Password id="oldPassword" label={tr('当前密码')} />
+                <Password id="password" label={tr('新密码')} fresh />
+                <Password id="repeat" label={tr('确认新密码')} fresh />
               </>
             ) : (
               <>
                 <div className="accountField">
-                  <span>头像颜色</span>
+                  <span>{tr('头像颜色')}</span>
                   <div className="avatarColors">
                     {colors.map((c, i) => (
                       <button
@@ -381,7 +396,7 @@ export function Profile({
                         key={c}
                         style={{ background: c }}
                         aria-pressed={color === i}
-                        aria-label={['蓝色', '紫色', '绿色', '橙色', '粉色'][i]}
+                        aria-label={[tr('蓝色'), tr('紫色'), tr('绿色'), tr('橙色'), tr('粉色')][i]}
                         onClick={() => choose(i)}
                       >
                         {color === i && <Check size={16} />}
@@ -390,36 +405,36 @@ export function Profile({
                   </div>
                 </div>
                 <label className="accountField">
-                  昵称
+                  {tr('昵称')}
                   <input name="name" required defaultValue={user.name} maxLength={32} />
                 </label>
                 <label className="accountField">
-                  邮箱
+                  {tr('邮箱')}
                   <input
                     name="email"
                     type="email"
                     defaultValue={user.email}
-                    placeholder="选填"
+                    placeholder={tr('选填')}
                     maxLength={128}
                   />
                 </label>
                 <label className="accountField">
-                  联系电话
+                  {tr('联系电话')}
                   <input
                     name="phone"
                     type="tel"
                     defaultValue={user.phone}
-                    placeholder="选填"
+                    placeholder={tr('选填')}
                     maxLength={25}
                   />
                 </label>
               </>
             )}
             <div className="accountError" role="alert">
-              {error}
+              {translateMessage(error)}
             </div>
             <button className="primary" disabled={busy}>
-              {password ? '更新密码' : '保存资料'}
+              {password ? tr('更新密码') : tr('保存资料')}
             </button>
           </form>
         )}
@@ -444,7 +459,7 @@ export function useRelease(user: User | undefined, save: (patch: Partial<User>) 
         setPrompt(true)
       } else setPrompt(false)
     } catch {
-      setInfo({ error: '暂时无法检查更新' })
+      setInfo({ error: tr('暂时无法检查更新') })
     } finally {
       loading(false)
       pending.current = false
@@ -466,10 +481,12 @@ export function useRelease(user: User | undefined, save: (patch: Partial<User>) 
 export function About({
   release,
   version,
+  notes,
   close,
 }: {
   release: ReturnType<typeof useRelease>
   version: string
+  notes?: string
   close: () => void
 }) {
   const { info, checking, check, skip } = release
@@ -481,22 +498,27 @@ export function About({
     } catch {
       /* 提示用户重试 */
     }
-    warn('无法打开下载页，请重新检查更新')
+    warn(tr('无法打开下载页，请重新检查更新'))
   }
   return (
-    <Modal title={info?.available ? '发现新版本' : '关于与更新'} close={close}>
+    <Modal title={info?.available ? tr('发现新版本') : tr('关于与更新')} close={close}>
       <div className="releaseInfo">
         <img src="./logo.svg" alt="" />
         <div>
           <h2>纸屿 PDF</h2>
-          <span>当前版本 v{version}</span>
+          <span>
+            {tr('当前版本 v')}
+            {version}
+          </span>
         </div>
       </div>
       {info?.available ? (
         <>
           <h3>纸屿 PDF v{info.version}</h3>
-          <p className="releaseNotes">{info.notes || '有新版本可用。'}</p>
-          {error && <p role="alert">{error}</p>}
+          <p className="releaseNotes">
+            {info.notes?.split('\n').map(translateMessage).join('\n') || tr('有新版本可用。')}
+          </p>
+          {error && <p role="alert">{translateMessage(error)}</p>}
           <div className="releaseActions">
             <button
               className="link"
@@ -504,14 +526,14 @@ export function About({
                 if (await skip()) close()
               }}
             >
-              跳过此版本
+              {tr('跳过此版本')}
             </button>
             <button className="secondary" onClick={close}>
-              稍后提醒
+              {tr('稍后提醒')}
             </button>
             {info.url && (
               <button className="primary" onClick={open}>
-                前往下载 <ExternalLink />
+                {tr('前往下载')} <ExternalLink />
               </button>
             )}
           </div>
@@ -520,9 +542,14 @@ export function About({
         <>
           <p className="updateStatus">
             <Monitor size={17} />
-            {checking ? '正在检查更新…' : info?.error || '已是最新版本'}
+            {checking ? tr('正在检查更新…') : translateMessage(info?.error) || tr('已是最新版本')}
           </p>
-          {info?.notes && <p className="releaseNotes">{info.notes}</p>}
+          {notes && (
+            <>
+              <h3>{tr('本版更新')}</h3>
+              <p className="releaseNotes">{notes.split('\n').map(translateMessage).join('\n')}</p>
+            </>
+          )}
         </>
       )}
       <button
@@ -533,7 +560,8 @@ export function About({
           void check(true)
         }}
       >
-        {checking ? <RefreshCw className="spin" size={16} /> : <CircleArrowUp size={17} />}检查更新
+        {checking ? <RefreshCw className="spin" size={16} /> : <CircleArrowUp size={17} />}
+        {tr('检查更新')}
       </button>
     </Modal>
   )

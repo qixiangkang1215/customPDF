@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import { GlobalWorkerOptions, getDocument, type PDFDocumentProxy } from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import { PDFDocument } from 'pdf-lib'
@@ -10,7 +11,7 @@ export const stem = (s: string) => s.replace(/\.pdf$/i, '')
 export const size = (n: number) =>
   n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB'
 export const encode = (s: string) => strToU8(s) as Bytes
-export const errorText = (e: unknown) => (e instanceof Error ? e.message : '操作失败，请重试')
+export const errorText = (e: unknown) => (e instanceof Error ? e.message : tr('操作失败，请重试'))
 export async function parse(name: string, data: Bytes): Promise<Doc> {
   const base = new URL(
     import.meta.env.DEV ? './node_modules/pdfjs-dist/' : './pdf-assets/',
@@ -40,8 +41,8 @@ export async function parse(name: string, data: Bytes): Promise<Doc> {
     void task.destroy()
     throw Error(
       e instanceof Error && e.name === 'PasswordException'
-        ? '文档已加密，请先用有权限的阅读器解除密码保护。'
-        : '无法读取 PDF，请检查文件是否完整。',
+        ? tr('文档已加密，请先用有权限的阅读器解除密码保护。')
+        : tr('无法读取 PDF，请检查文件是否完整。'),
     )
   }
 }
@@ -63,7 +64,7 @@ export function pagesIn(range: string, max: number) {
     const a = Number(match?.[1]),
       b = Number(match?.[2] ?? a)
     if (!match || a < 1 || a > b || b > max)
-      throw Error('请输入 1 到 ' + max + ' 之间的页码或范围，例如 1, 3-5')
+      throw Error(tr('请输入 1 到 {0} 之间的页码或范围，例如 1, 3-5', max))
     for (let i = a; i <= b; i++) pages.add(i)
   }
   return [...pages]
@@ -94,7 +95,7 @@ export async function raster(doc: Doc, n: number, scale: number, signal?: AbortS
 }
 async function imageData(canvas: HTMLCanvasElement, mime = 'image/png') {
   const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, mime, 0.93))
-  if (!blob) throw Error('图片生成失败，请降低分辨率')
+  if (!blob) throw Error(tr('图片生成失败，请降低分辨率'))
   return new Uint8Array(await blob.arrayBuffer())
 }
 async function subset(src: PDFDocument, pages: number[]) {
@@ -124,13 +125,13 @@ export async function convert(
   const pages = pagesIn(range, doc.pdf.numPages)
   const name = stem(doc.name)
   if (format === 'pdf')
-    return { name: name + '-提取.pdf', bytes: await subset(await PDFDocument.load(doc.data), pages) }
+    return { name: name + tr('-提取.pdf'), bytes: await subset(await PDFDocument.load(doc.data), pages) }
   const src = format === 'split' ? await PDFDocument.load(doc.data) : null
   const files: Record<string, Bytes> = {}
   const texts = []
   let total = 0
   for (const n of pages) {
-    progress('正在处理第 ' + n + ' 页…')
+    progress(tr('正在处理第 {0} 页…', n))
     if (format === 'txt' || format === 'json') {
       texts.push({ page: n, text: await readPage(doc, n) })
       continue
@@ -141,13 +142,13 @@ export async function convert(
     const filename = name + '-' + String(n).padStart(3, '0') + '.' + (src ? 'pdf' : format)
     if (pages.length === 1) return { name: filename, bytes }
     total += bytes.byteLength
-    if (total > 350 * 1024 * 1024) throw Error('导出结果较大，请分段导出或降低分辨率')
+    if (total > 350 * 1024 * 1024) throw Error(tr('导出结果较大，请分段导出或降低分辨率'))
     files[filename] = bytes
   }
   if (texts.length) {
     const str =
       format === 'txt'
-        ? texts.map((p) => '第 ' + p.page + ' 页\n' + p.text).join('\n\n')
+        ? texts.map((p) => tr('第 {0} 页', p.page) + '\n' + p.text).join('\n\n')
         : JSON.stringify({ name: doc.name, pages: texts }, null, 2)
     return { name: name + '.' + format, bytes: encode(str) }
   }

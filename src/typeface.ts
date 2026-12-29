@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import fontkit from '@pdf-lib/fontkit'
 import { degrees, PDFArray, type PDFDocument, type PDFFont } from 'pdf-lib'
 import type { Placement } from './pagination'
@@ -27,7 +28,7 @@ function alignGlyphs(source: Uint8Array) {
     base + view.getUint32(glyph + 12) < source.length - 3 ||
     index >= base
   )
-    throw Error('内置字体格式不匹配')
+    throw Error(tr('内置字体格式不匹配'))
   const out = new Uint8Array(source.length + count)
   out.set(source.subarray(0, base))
   const dest = new DataView(out.buffer)
@@ -101,7 +102,8 @@ async function textRuns(out: PDFDocument, b: TextBlock) {
         if (!faces.has(family)) faces.set(family, await loadFace(undefined, b.bold, false))
       }
       const { data, face } = faces.get(family)!
-      if (!face.hasGlyphForCodePoint(code)) throw Error('当前字体不支持字符「' + ch + '」，请更换字符。')
+      if (!face.hasGlyphForCodePoint(code))
+        throw Error(tr('当前字体不支持字符「{0}」，请更换字符。', ch))
       let font = embedded.get(family)
       if (!font) {
         out.registerFontkit({ create: () => face })
@@ -166,7 +168,7 @@ export async function writeText(
         b.y + Math.cos(rad) * distance + Math.sin(rad) * advance,
       )
       advance += font.widthOfTextAtSize(text, b.size)
-      if (advance > available + 1) throw Error('此处行宽不足，请移动文字或减小字号。')
+      if (advance > available + 1) throw Error(tr('此处行宽不足，请移动文字或减小字号。'))
       page.drawText(text, {
         x,
         y,

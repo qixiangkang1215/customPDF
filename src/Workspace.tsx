@@ -1,3 +1,4 @@
+import { tr, locale } from './i18n'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowLeft,
@@ -60,7 +61,7 @@ type Props = {
 }
 type Snapshot = { data: Bytes; n: number }
 async function save(name: string, data: Bytes) {
-  if (window.desktop) return window.desktop.save(name, data)
+  if (window.desktop) return window.desktop.save(name, data, locale)
   const a = document.createElement('a')
   a.download = name
   a.href = URL.createObjectURL(new Blob([data]))
@@ -74,11 +75,11 @@ function Row({ children }: { children: ReactNode }) {
 function Pager({ n, max, jump }: { n: number; max: number; jump: (n: number) => void }) {
   return (
     <Row>
-      <button className="icon" disabled={n <= 1} title="上一页" onClick={() => jump(n - 1)}>
+      <button className="icon" disabled={n <= 1} title={tr('上一页')} onClick={() => jump(n - 1)}>
         <ChevronLeft />
       </button>
       <input
-        aria-label="页码"
+        aria-label={tr('页码')}
         className="num"
         key={n}
         defaultValue={n}
@@ -92,27 +93,27 @@ function Pager({ n, max, jump }: { n: number; max: number; jump: (n: number) => 
         }}
       />{' '}
       / {max}
-      <button className="icon" disabled={n >= max} title="下一页" onClick={() => jump(n + 1)}>
+      <button className="icon" disabled={n >= max} title={tr('下一页')} onClick={() => jump(n + 1)}>
         <ChevronRight />
       </button>
     </Row>
   )
 }
 function Differences({ a, b, n }: { a: Doc; b: Doc; n: number }) {
-  const [result, set] = useState<ReactNode>('正在对比…')
+  const [result, set] = useState<ReactNode>(tr('正在对比…'))
   useEffect(() => {
     let active = true
     Promise.all([a, b].map((d) => (n > d.pdf.numPages ? '' : readPage(d, n))))
       .then(([left, right]) => {
         if (!active) return
         if (n > a.pdf.numPages || n > b.pdf.numPages)
-          return set(n > a.pdf.numPages ? '对比文档新增此页' : '对比文档缺少此页')
+          return set(n > a.pdf.numPages ? tr('对比文档新增此页') : tr('对比文档缺少此页'))
         if (left === right)
-          return set(left ? '本页提取的文字一致' : '两页均未提取到文字，请查看页面图像')
+          return set(left ? tr('本页提取的文字一致') : tr('两页均未提取到文字，请查看页面图像'))
         const parts = diffChars(left, right, { timeout: 500 })
         set(
           !parts
-            ? '文字差异过多，请查看页面图像'
+            ? tr('文字差异过多，请查看页面图像')
             : parts.map((p, i) =>
                 p.added ? (
                   <ins key={i}>{p.value}</ins>
@@ -125,7 +126,7 @@ function Differences({ a, b, n }: { a: Doc; b: Doc; n: number }) {
         )
       })
       .catch(() => {
-        if (active) set('无法读取此页文字')
+        if (active) set(tr('无法读取此页文字'))
       })
     return () => {
       active = false
@@ -216,7 +217,7 @@ export default function Workspace({
   async function stage(destination?: 'back' | 'close') {
     if (busy) return
     ask(null)
-    status(window.desktop ? '正在暂存并同步完整 PDF…' : '正在暂存…')
+    status(window.desktop ? tr('正在暂存并同步完整 PDF…') : tr('正在暂存…'))
     try {
       const field = textForm.current?.querySelector('textarea')
       const selection =
@@ -246,19 +247,19 @@ export default function Workspace({
       setActiveDraft(info)
       onStaged(info)
       if (error) {
-        notice('已暂存到本机，云端同步失败。' + error + '，请再次点击暂存重试。')
+        notice(tr('已暂存到本机，云端同步失败。') + error + tr('，请再次点击暂存重试。'))
         if (destination === 'close') return
       } else
         notice(
           fork
-            ? '其他设备已更改原草稿，本次修改已单独暂存并同步'
+            ? tr('其他设备已更改原草稿，本次修改已单独暂存并同步')
             : info.synced
-              ? '已暂存并同步，可在其他设备继续编辑'
-              : '已暂存到本机草稿箱',
+              ? tr('已暂存并同步，可在其他设备继续编辑')
+              : tr('已暂存到本机草稿箱'),
         )
       if (destination) leave(destination)
     } catch {
-      notice('暂存失败，请检查磁盘空间或另存 PDF。当前编辑仍保留。')
+      notice(tr('暂存失败，请检查磁盘空间或另存 PDF。当前编辑仍保留。'))
     } finally {
       status('')
     }
@@ -283,7 +284,7 @@ export default function Workspace({
         if (active) extracted(s)
       })
       .catch(() => {
-        if (active) notice('无法解析本页文字')
+        if (active) notice(tr('无法解析本页文字'))
       })
     doc.pdf
       .getMetadata()
@@ -305,8 +306,8 @@ export default function Workspace({
     changed(undefined)
     if (!other || mode !== 'compare') return
     const controller = new AbortController()
-    progress('正在对比…')
-    compare(doc, other, (i) => progress('正在对比 ' + i + ' / ' + max), controller.signal)
+    progress(tr('正在对比…'))
+    compare(doc, other, (i) => progress(tr('正在对比 ') + i + ' / ' + max), controller.signal)
       .then((ns) => {
         if (!controller.signal.aborted) {
           changed(ns)
@@ -314,13 +315,13 @@ export default function Workspace({
         }
       })
       .catch(() => {
-        if (!controller.signal.aborted) progress('无法完成对比，请检查文件')
+        if (!controller.signal.aborted) progress(tr('无法完成对比，请检查文件'))
       })
     return () => controller.abort()
   }, [doc, other, mode])
   async function run(fn: () => Promise<void>) {
     if (busy) return
-    status('处理中…')
+    status(tr('处理中…'))
     try {
       await fn()
     } catch (e) {
@@ -330,14 +331,14 @@ export default function Workspace({
     }
   }
   async function download(name: string, bytes: Bytes) {
-    status('正在保存…')
+    status(tr('正在保存…'))
     try {
       if (await save(name, bytes)) {
-        notice('已导出 ' + name)
+        notice(tr('已导出 ') + name)
         return true
       }
     } catch {
-      throw Error('保存失败，请检查文件名、扩展名及目录权限')
+      throw Error(tr('保存失败，请检查文件名、扩展名及目录权限'))
     }
     return false
   }
@@ -348,7 +349,7 @@ export default function Workspace({
       if (saveAfter) void saveCurrent()
       return
     }
-    if (draft.block.size < 3) return notice('字号不能小于 3 pt')
+    if (draft.block.size < 3) return notice(tr('字号不能小于 3 pt'))
     // Hard wrapping serializes the visible line breaks without changing the caret or IME buffer.
     const wrapped = textForm.current && new FormData(textForm.current).get('text')
     const text = typeof wrapped === 'string' ? wrapped.replace(/\r\n?/g, '\n') : draft.block.text
@@ -366,17 +367,17 @@ export default function Workspace({
     return run(() => savePdf(doc))
   }
   async function savePdf(current: Doc) {
-    if (!(await download(stem(current.name) + '-编辑.pdf', current.data))) return
+    if (!(await download(stem(current.name) + tr('-编辑.pdf'), current.data))) return
     checkpoint({ data: current.data, pending: undefined, staged: false })
     // Browser downloads cannot confirm that the user actually saved the file.
     if (!activeDraft || !window.desktop) return
-    status('PDF 已另存，正在移除草稿…')
+    status(tr('PDF 已另存，正在移除草稿…'))
     try {
       await onRemoveDraft(activeDraft)
       setActiveDraft(undefined)
-      notice('PDF 已另存，已从草稿箱移除')
+      notice(tr('PDF 已另存，已从草稿箱移除'))
     } catch (error) {
-      notice('PDF 已另存，但未能移除草稿。' + errorText(error))
+      notice(tr('PDF 已另存，但未能移除草稿。') + errorText(error))
     }
   }
   function update(action: Edit | 'undo' | 'redo', saveAfter = false, page = n) {
@@ -414,7 +415,7 @@ export default function Workspace({
         next.pdf.numPages > doc.pdf.numPages &&
         !saveAfter
       ) {
-        notice('已自动插入 ' + (next.pdf.numPages - doc.pdf.numPages) + ' 页，向下滚动即可查看。')
+        notice(tr('已自动插入 {0} 页，向下滚动即可查看。', next.pdf.numPages - doc.pdf.numPages))
       }
       doc.close()
       if (typeof action === 'string' || target.n !== n) jump(Math.min(target.n, next.pdf.numPages))
@@ -461,31 +462,31 @@ export default function Workspace({
   )
   const operations = (
     <>
-      <h3>页面操作</h3>
+      <h3>{tr('页面操作')}</h3>
       <div className="pageActions">
         <button onClick={() => update('rotate')}>
           <RotateCw />
-          旋转 90°
+          {tr('旋转 90°')}
         </button>
         <button disabled={max === 1} onClick={() => update('remove')}>
           <Trash2 />
-          删除此页
+          {tr('删除此页')}
         </button>
         <button disabled={n <= 1} onClick={() => update('prev')}>
           <ArrowUp />
-          前移一页
+          {tr('前移一页')}
         </button>
         <button disabled={n >= max} onClick={() => update('next')}>
           <ArrowDown />
-          后移一页
+          {tr('后移一页')}
         </button>
         <button onClick={() => update('duplicate')}>
           <Files />
-          复制此页
+          {tr('复制此页')}
         </button>
         <button onClick={() => update('blank')}>
           <FilePlus />
-          插入空白页
+          {tr('插入空白页')}
         </button>
       </div>
     </>
@@ -508,7 +509,7 @@ export default function Workspace({
       }}
     >
       <header className="workTitle">
-        {icon('返回工作台', <ArrowLeft />, () => (dirty ? ask('back') : leave()))}
+        {icon(tr('返回工作台'), <ArrowLeft />, () => (dirty ? ask('back') : leave()))}
         <img src="./logo.svg" />
         <b title={doc.name}>
           {dirty ? '• ' : ''}
@@ -516,26 +517,28 @@ export default function Workspace({
         </b>
         {saved.staged && !dirty && (
           <span className={activeDraft?.synced ? 'draftStatus' : 'draftStatus localOnly'}>
-            {activeDraft?.synced ? '已暂存' : '仅本机暂存'}
+            {activeDraft?.synced ? tr('已暂存') : tr('仅本机暂存')}
           </span>
         )}
         <button
           className="secondary"
-          title="暂存并同步完整 PDF 和编辑内容 (Ctrl+Shift+S)"
+          title={tr('暂存并同步完整 PDF 和编辑内容 (Ctrl+Shift+S)')}
           onClick={() => void stage()}
         >
           <Save />
-          暂存
+          {tr('暂存')}
         </button>
         <button
           className="primary"
           title={
-            activeDraft && window.desktop ? '另存成功后将移除当前草稿 (Ctrl+S)' : '另存 PDF (Ctrl+S)'
+            activeDraft && window.desktop
+              ? tr('另存成功后将移除当前草稿 (Ctrl+S)')
+              : tr('另存 PDF (Ctrl+S)')
           }
           onClick={saveDoc}
         >
           <Download />
-          另存 PDF
+          {tr('另存 PDF')}
         </button>
         <Controls managedClose />
       </header>
@@ -543,7 +546,7 @@ export default function Workspace({
         {tools.map((t) => (
           <button key={t.id} className={mode === t.id ? 'active' : ''} onClick={() => change(t.id)}>
             <t.icon />
-            {t.label}
+            {tr(t.label)}
           </button>
         ))}
       </div>
@@ -562,19 +565,19 @@ export default function Workspace({
           <div className="bar">
             <Pager n={n} max={max} jump={jump} />
             <Row>
-              {icon('缩小', <Minus />, () => setZoom((z) => Math.max(0.4, z - 0.2)), zoom <= 0.41)}
+              {icon(tr('缩小'), <Minus />, () => setZoom((z) => Math.max(0.4, z - 0.2)), zoom <= 0.41)}
               <span>{Math.round(zoom * 100)}%</span>
-              {icon('放大', <Plus />, () => setZoom((z) => Math.min(3, z + 0.2)), zoom >= 2.99)}
-              {icon('适合宽度', <Maximize />, () => setZoom(1))}
+              {icon(tr('放大'), <Plus />, () => setZoom((z) => Math.min(3, z + 0.2)), zoom >= 2.99)}
+              {icon(tr('适合宽度'), <Maximize />, () => setZoom(1))}
             </Row>
             {mode === 'edit' && (
               <Row>
-                {icon('撤销', <Undo2 />, () => update('undo'), !undo.current.length)}
-                {icon('重做', <Redo2 />, () => update('redo'), !redo.current.length)}
+                {icon(tr('撤销'), <Undo2 />, () => update('undo'), !undo.current.length)}
+                {icon(tr('重做'), <Redo2 />, () => update('redo'), !redo.current.length)}
               </Row>
             )}
           </div>
-          <div className="canvasArea" ref={panel} tabIndex={0} aria-label="PDF 连续预览">
+          <div className="canvasArea" ref={panel} tabIndex={0} aria-label={tr('PDF 连续预览')}>
             <div className="pageList">
               {Array.from({ length: max }, (_, i) => {
                 const page = i + 1
@@ -593,7 +596,7 @@ export default function Workspace({
                         {[doc, other].map((d, j) => (
                           <div key={j}>
                             <h4>
-                              {j ? '对比' : '原稿'} · {d.name}
+                              {j ? tr('对比') : tr('原稿')} · {d.name}
                             </h4>
                             <Viewer doc={d} n={page} visible={visible} />
                           </div>
@@ -629,7 +632,7 @@ export default function Workspace({
           </div>
         </div>
         <aside className="properties">
-          {mode !== 'edit' && <h2>{tools.find((t) => t.id === mode)?.label}</h2>}
+          {mode !== 'edit' && <h2>{tr(tools.find((t) => t.id === mode)!.label)}</h2>}
           {mode === 'edit' && (
             <>
               <EditTools
@@ -644,35 +647,33 @@ export default function Workspace({
                 notice={notice}
               />
               {operations}
-              <p>编辑仅作用于当前副本。按 Ctrl + S 另存 PDF。</p>
+              <p>{tr('编辑仅作用于当前副本。按 Ctrl + S 另存 PDF。')}</p>
             </>
           )}
           {mode === 'parse' && (
             <>
               <p>
-                {doc.pdf.numPages} 页 · {size(doc.data.length)}
+                {tr('{0} 页', doc.pdf.numPages)} · {size(doc.data.length)}
                 <br />
                 {meta}
               </p>
               <Row>
-                <b>
-                  第 {n} 页 · {value.length} 字符
-                </b>
+                <b>{tr('第 {0} 页 · {1} 字符', n, value.length)}</b>
                 {icon(
-                  '复制本页文字',
+                  tr('复制本页文字'),
                   <Copy />,
                   async () => {
                     try {
                       await navigator.clipboard.writeText(value)
-                      notice('已复制本页文字')
+                      notice(tr('已复制本页文字'))
                     } catch {
-                      notice('复制失败，请手动选择文字复制')
+                      notice(tr('复制失败，请手动选择文字复制'))
                     }
                   },
                   !value,
                 )}
               </Row>
-              <div className="extracted">{value || '未提取到文字。图片或扫描件需要 OCR 识别。'}</div>
+              <div className="extracted">{value || tr('未提取到文字。图片或扫描件需要 OCR 识别。')}</div>
               <button
                 className="primary"
                 onClick={() =>
@@ -683,13 +684,13 @@ export default function Workspace({
                 }
               >
                 <Download />
-                导出全文 TXT
+                {tr('导出全文 TXT')}
               </button>
             </>
           )}
           {mode === 'compare' && (
             <>
-              <p>以当前文件为原稿，按页码检查文字与缩略图差异。</p>
+              <p>{tr('以当前文件为原稿，按页码检查文字与缩略图差异。')}</p>
               <button
                 className="secondary"
                 onClick={() =>
@@ -701,20 +702,20 @@ export default function Workspace({
                 }
               >
                 <FolderOpen />
-                {other ? '更换对比文档' : '选择对比文档'}
+                {other ? tr('更换对比文档') : tr('选择对比文档')}
               </button>
               {other && (
                 <>
-                  <h3>{changes ? '发现 ' + changes.length + ' 页差异' : step}</h3>
+                  <h3>{changes ? tr('发现 {0} 页差异', changes.length) : step}</h3>
                   <div className="changes">
                     {changes?.map((i) => (
                       <button className={i === n ? 'active' : ''} key={i} onClick={() => jump(i)}>
-                        第 {i} 页
+                        {tr('第 {0} 页', i)}
                       </button>
                     ))}
                   </div>
                   <h3>
-                    本页文字　<del>删除</del>　<ins>新增</ins>
+                    {tr('本页文字')}　<del>{tr('删除')}</del>　<ins>{tr('新增')}</ins>
                   </h3>
                   <Differences a={doc} b={other} n={n} />
                   {changes && (
@@ -723,23 +724,25 @@ export default function Workspace({
                       onClick={() =>
                         run(async () => {
                           const lines = [
-                            '原稿：' + doc.name,
-                            '对比：' + other.name,
-                            '差异页数：' + changes.length,
+                            tr('原稿：') + doc.name,
+                            tr('对比：') + other.name,
+                            tr('差异页数：') + changes.length,
                           ]
                           for (const i of changes) {
-                            lines.push('第 ' + i + ' 页')
+                            lines.push(tr('第 {0} 页', i))
                             for (const d of [doc, other])
                               lines.push(
                                 d.name,
-                                i > d.pdf.numPages ? '无此页' : (await readPage(d, i)) || '无可提取文字',
+                                i > d.pdf.numPages
+                                  ? tr('无此页')
+                                  : (await readPage(d, i)) || tr('无可提取文字'),
                               )
                           }
-                          await download('对比报告.txt', encode(lines.join('\n\n')))
+                          await download(tr('对比报告.txt'), encode(lines.join('\n\n')))
                         })
                       }
                     >
-                      导出对比报告
+                      {tr('导出对比报告')}
                     </button>
                   )}
                 </>
@@ -748,26 +751,26 @@ export default function Workspace({
           )}
           {(mode === 'convert' || isSplit) && (
             <>
-              <h3>{isSplit ? '拆分方式' : '输出格式'}</h3>
+              <h3>{isSplit ? tr('拆分方式') : tr('输出格式')}</h3>
               {isSplit ? (
                 <select
                   value={single ? 'each' : 'one'}
                   onChange={(e) => split(e.target.value === 'each')}
                 >
-                  <option value="one">提取为一份 PDF</option>
-                  <option value="each">每页一个 PDF</option>
+                  <option value="one">{tr('提取为一份 PDF')}</option>
+                  <option value="each">{tr('每页一个 PDF')}</option>
                 </select>
               ) : (
                 <select value={format} onChange={(e) => output(e.target.value)}>
-                  <option value="png">PNG 图片</option>
-                  <option value="jpg">JPG 图片</option>
-                  <option value="txt">TXT 纯文本</option>
-                  <option value="json">JSON 逐页文本</option>
+                  <option value="png">{tr('PNG 图片')}</option>
+                  <option value="jpg">{tr('JPG 图片')}</option>
+                  <option value="txt">{tr('TXT 纯文本')}</option>
+                  <option value="json">{tr('JSON 逐页文本')}</option>
                 </select>
               )}
               {!isSplit && ['png', 'jpg'].includes(format) && (
                 <>
-                  <h3>图片分辨率</h3>
+                  <h3>{tr('图片分辨率')}</h3>
                   <select value={scale} onChange={(e) => dpi(+e.target.value)}>
                     {[1, 2, 3, 4].map((d) => (
                       <option key={d} value={d}>
@@ -777,35 +780,41 @@ export default function Workspace({
                   </select>
                 </>
               )}
-              <h3>页码范围</h3>
+              <h3>{tr('页码范围')}</h3>
               <input
-                placeholder="留空表示全部页面"
+                placeholder={tr('留空表示全部页面')}
                 value={range}
                 onChange={(e) => pages(e.target.value)}
               />
               <p>
-                支持单页及范围，例如 1, 3-5。多份结果将打包为 ZIP。
-                {!isSplit && ['txt', 'json'].includes(format) && '不含 OCR 及图像批注。'}
+                {tr('支持单页及范围，例如 1, 3-5。多份结果将打包为 ZIP。')}
+                {!isSplit && ['txt', 'json'].includes(format) && tr('不含 OCR 及图像批注。')}
               </p>
               <button className="primary" onClick={exportFiles}>
                 <Download />
-                {isSplit ? '导出页面' : '开始转换'}
+                {isSplit ? tr('导出页面') : tr('开始转换')}
               </button>
             </>
           )}
           {mode === 'merge' && (
             <>
-              <p>按以下顺序合并，共 {list.reduce((s, d) => s + d.pdf.numPages, 0)} 页</p>
+              <p>
+                {tr(
+                  '按以下顺序合并，共 {0} 页',
+                  list.reduce((s, d) => s + d.pdf.numPages, 0),
+                )}
+              </p>
               {list.map((d, i) => (
                 <div className="queue" key={i}>
                   <b>
                     {i + 1}. {d.name}
                   </b>
                   <Row>
-                    {d.pdf.numPages} 页{icon('上移', <ArrowUp />, () => swap(i, i - 1), !i)}
-                    {icon('下移', <ArrowDown />, () => swap(i, i + 1), i === list.length - 1)}
+                    {tr('{0} 页', d.pdf.numPages)}
+                    {icon(tr('上移'), <ArrowUp />, () => swap(i, i - 1), !i)}
+                    {icon(tr('下移'), <ArrowDown />, () => swap(i, i + 1), i === list.length - 1)}
                     {d !== doc &&
-                      icon('移除', <X />, () => {
+                      icon(tr('移除'), <X />, () => {
                         d.close()
                         arrange(queue.filter((a) => a !== d))
                       })}
@@ -817,19 +826,19 @@ export default function Workspace({
                 onClick={() => add('append', (ds) => arrange([...queue, ...ds]))}
               >
                 <FilePlus2 />
-                添加 PDF
+                {tr('添加 PDF')}
               </button>
               <button
                 className="primary"
                 disabled={list.length < 2}
                 onClick={() =>
                   run(async () => {
-                    await download(stem(doc.name) + '-合并.pdf', await merge(list))
+                    await download(stem(doc.name) + tr('-合并.pdf'), await merge(list))
                   })
                 }
               >
                 <Download />
-                合并并导出
+                {tr('合并并导出')}
               </button>
             </>
           )}
@@ -843,17 +852,17 @@ export default function Workspace({
       )}
       {confirm === 'exit' && <ExitDialog cancel={() => ask(null)} confirm={() => leave('close')} />}
       {(confirm === 'close' || confirm === 'back') && (
-        <Modal title="还有未保存的编辑" close={() => ask(null)}>
-          <p>暂存会同步完整 PDF 和未确认的文字，登录同一账号即可继续编辑。原文件保持不变。</p>
+        <Modal title={tr('还有未保存的编辑')} close={() => ask(null)}>
+          <p>{tr('暂存会同步完整 PDF 和未确认的文字，登录同一账号即可继续编辑。原文件保持不变。')}</p>
           <div className="draftChoices">
             <button className="link" onClick={() => leave(confirm)}>
-              {confirm === 'close' ? '放弃编辑并退出' : '放弃编辑并返回'}
+              {confirm === 'close' ? tr('放弃编辑并退出') : tr('放弃编辑并返回')}
             </button>
             <button className="secondary" onClick={() => ask(null)}>
-              继续编辑
+              {tr('继续编辑')}
             </button>
             <button className="primary" disabled={!!busy} onClick={() => void stage(confirm)}>
-              {confirm === 'close' ? '暂存并退出' : '暂存并返回'}
+              {confirm === 'close' ? tr('暂存并退出') : tr('暂存并返回')}
             </button>
           </div>
         </Modal>

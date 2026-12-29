@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import {
   PDFDocument,
   PDFName,
@@ -167,7 +168,7 @@ export async function edit(doc: Doc, n: number, action: Edit) {
     out.removePage(n - 1)
     if (action !== 'remove') out.insertPage(action === 'prev' ? n - 2 : n, page)
   } else if (action.kind === 'text') {
-    if (!plan) throw Error('无法计算文字分页。')
+    if (!plan) throw Error(tr('无法计算文字分页。'))
     const carried = new Set(Array.from(plan.objects.values(), (placement) => placement.page))
     for (let i = 1; i <= plan.added; i++) {
       const index = n - 1 + i

@@ -1,3 +1,4 @@
+import { tr, translateMessage } from './i18n'
 import type { Draft } from './EditorLayer'
 import type { Bytes } from './pdf'
 
@@ -130,12 +131,12 @@ export async function saveDraft(owner: string, copy: DocumentCopy, pages: number
       fork = true
       result = await upload()
     }
-    if (!result.ok) return { info, fork, error: result.error || '同步失败' }
+    if (!result.ok) return { info, fork, error: translateMessage(result.error) || tr('同步失败') }
     info = { ...info, synced: true, base: undefined }
     await access(owner, 'readwrite', (index) => index.put(info)).catch(() => {})
     return { info, fork }
   } catch {
-    return { info, fork, error: '网络异常' }
+    return { info, fork, error: tr('网络异常') }
   }
 }
 
@@ -156,7 +157,8 @@ export async function readDraft(owner: string, info: DraftInfo): Promise<Documen
       }
   }
   const result = await window.desktop?.library('draftRead', { owner, id })
-  if (!result?.draft || result.draft.id !== id) throw Error(result?.error || '无法下载草稿')
+  if (!result?.draft || result.draft.id !== id)
+    throw Error(translateMessage(result?.error) || tr('无法下载草稿'))
   const { data, state, ...row } = result.draft
   const copy = {
     ...state,
@@ -188,7 +190,7 @@ export async function removeDraft(owner: string, info: DraftRef) {
   if (info.revision && window.desktop) {
     const { id, revision, base } = info
     const result = await window.desktop.library('draftDelete', { owner, id, revision, base })
-    if (!result.ok) throw Error(result.error || '无法确认云端删除，请稍后重试')
+    if (!result.ok) throw Error(translateMessage(result.error) || tr('无法确认云端删除，请稍后重试'))
   }
   await clearCache(owner, info)
 }

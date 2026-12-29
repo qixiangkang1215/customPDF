@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from 'react'
 import { Check, X, Bold, Trash2, Move } from 'lucide-react'
 import type { PageViewport } from 'pdfjs-dist'
@@ -221,7 +222,7 @@ function Input({
           rows={1}
           name="text"
           wrap="hard"
-          aria-label="页面文字"
+          aria-label={tr('页面文字')}
           className="pageInput"
           value={b.text}
           spellCheck={false}
@@ -258,11 +259,11 @@ function Input({
       <div className="textBar" ref={toolbar}>
         {preview && added > 0 && (
           <span className="pageCount" role="status">
-            将新增 {added} 页
+            {tr('将新增 {0} 页', added)}
           </span>
         )}
         <button
-          title="拖动文字"
+          title={tr('拖动文字')}
           className="grip"
           onPointerDown={(e) => {
             e.preventDefault()
@@ -282,8 +283,8 @@ function Input({
         </button>
         <input
           type="number"
-          aria-label="字号"
-          title="字号（pt）"
+          aria-label={tr('字号')}
+          title={tr('字号（pt）')}
           min={3}
           max={300}
           step="any"
@@ -293,11 +294,11 @@ function Input({
             if (b.size < 3) change({ size: 3 })
           }}
         />
-        <label className="spacingControl" title="行距（字号的倍数）">
-          行距
+        <label className="spacingControl" title={tr('行距（字号的倍数）')}>
+          {tr('行距')}
           <input
             type="number"
-            aria-label="行距"
+            aria-label={tr('行距')}
             min={1}
             max={3}
             step={0.05}
@@ -312,21 +313,21 @@ function Input({
           />
         </label>
         <button
-          title="粗体"
+          title={tr('粗体')}
           className={b.bold ? 'selected' : ''}
           onClick={() => change({ bold: !b.bold })}
         >
           <Bold />
         </button>
         <input
-          aria-label="文字颜色"
+          aria-label={tr('文字颜色')}
           type="color"
           value={b.color}
           onChange={(e) => change({ color: e.target.value })}
         />
         {original.ids.length > 0 && (
           <button
-            title="删除文字"
+            title={tr('删除文字')}
             className="danger"
             onClick={() => {
               const field = input.current!
@@ -344,10 +345,10 @@ function Input({
           </button>
         )}
         <i />
-        <button title="取消 (Esc)" onClick={() => setDraft()}>
+        <button title={tr('取消 (Esc)')} onClick={() => setDraft()}>
           <X />
         </button>
-        <button title="应用 (Enter)" className="accept" onClick={commit}>
+        <button title={tr('应用 (Enter)')} className="accept" onClick={commit}>
           <Check />
         </button>
       </div>
@@ -462,7 +463,7 @@ function TextTargets({
       <button
         key={b.ids[0]}
         className="hit"
-        aria-label={'编辑原文 ' + b.text}
+        aria-label={tr('编辑原文 ') + b.text}
         onClick={() => setDraft({ block: b.paragraph ?? b, original: b.paragraph ?? b })}
         onPointerDown={(e) => {
           if (!e.isPrimary || e.button !== 0) return

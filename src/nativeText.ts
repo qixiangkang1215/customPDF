@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import { init, type WrappedPdfiumModule } from '@embedpdf/pdfium'
 import wasm from '@embedpdf/pdfium/pdfium.wasm?url'
 import type { PageViewport } from 'pdfjs-dist'
@@ -21,14 +22,14 @@ async function withPage<T>(
   const p = await (engine ??= initialize())
   const m = p.pdfium
   const start = m._malloc(data.length)
-  if (!start) throw Error('打开文档时内存不足')
+  if (!start) throw Error(tr('打开文档时内存不足'))
   let handle = 0,
     page = 0
   try {
     m.HEAPU8.set(data, start)
     handle = p.FPDF_LoadMemDocument(start, data.length, '')
     if (handle) page = p.FPDF_LoadPage(handle, n - 1)
-    if (!page) throw Error('当前页面无法启用原文编辑')
+    if (!page) throw Error(tr('当前页面无法启用原文编辑'))
     return fn(p, handle, page)
   } finally {
     if (page) p.FPDF_ClosePage(page)
@@ -204,7 +205,7 @@ export function inspectText(data: Bytes, n: number, vp: PageViewport) {
     const at = ptr / 4
     const count = p.FPDFPage_CountObjects(page)
     try {
-      if (!ptr) throw Error('无法读取页面文字')
+      if (!ptr) throw Error(tr('无法读取页面文字'))
       for (let i = 0; i < count; i++) {
         const obj = p.FPDFPage_GetObject(page, i)
         if (p.FPDFPageObj_GetType(obj) !== 1 || p.FPDFTextObj_GetTextRenderMode(obj) === 3) continue
@@ -278,7 +279,7 @@ function measureObjects(p: WrappedPdfiumModule, page: number, vp: PageViewport, 
   const selected = new Set(original.ids)
   const m = p.pdfium,
     ptr = m._malloc(16)
-  if (!ptr) throw Error('无法计算页面排版')
+  if (!ptr) throw Error(tr('无法计算页面排版'))
   try {
     const count = p.FPDFPage_CountObjects(page)
     for (let i = 0; i < count; i++) {
@@ -314,9 +315,10 @@ function applyPlan(
   for (let i = count - 1; i >= 0; i--) {
     const move = plan.objects.get(i)
     const obj = p.FPDFPage_GetObject(page, i)
-    if (selected.has(i) && p.FPDFPageObj_GetType(obj) !== 1) throw Error('原文位置已变化，请重新选择')
+    if (selected.has(i) && p.FPDFPageObj_GetType(obj) !== 1)
+      throw Error(tr('原文位置已变化，请重新选择'))
     if (selected.has(i) || (move?.page ?? 0) !== which) {
-      if (!p.FPDFPage_RemoveObject(page, obj)) throw Error('无法重新排列页面内容。')
+      if (!p.FPDFPage_RemoveObject(page, obj)) throw Error(tr('无法重新排列页面内容。'))
       p.FPDFPageObj_Destroy(obj)
     } else if (move?.offset) {
       const dx = (x1 - x) * move.offset,
@@ -325,7 +327,7 @@ function applyPlan(
       p.FPDFPageObj_TransformClipPath(obj, 1, 0, 0, 1, dx, dy)
     }
   }
-  if (!p.FPDFPage_GenerateContent(page)) throw Error('无法重新生成此页')
+  if (!p.FPDFPage_GenerateContent(page)) throw Error(tr('无法重新生成此页'))
 }
 
 // Import the page with its resource dictionaries before pruning. Moving a bare
@@ -344,16 +346,16 @@ function insertFollowing(
     .sort((a, b) => a - b)
   if (!destinations.length) return
   const template = p.FPDF_CreateNewDocument()
-  if (!template) throw Error('无法准备续页。')
+  if (!template) throw Error(tr('无法准备续页。'))
   try {
-    if (!p.FPDF_ImportPages(template, handle, String(n), 0)) throw Error('无法复制页面资源。')
+    if (!p.FPDF_ImportPages(template, handle, String(n), 0)) throw Error(tr('无法复制页面资源。'))
     for (const [i, which] of destinations.entries()) {
-      if (!p.FPDF_ImportPages(handle, template, '1', n + i)) throw Error('无法插入续页。')
+      if (!p.FPDF_ImportPages(handle, template, '1', n + i)) throw Error(tr('无法插入续页。'))
       const fresh = p.FPDF_LoadPage(handle, n + i)
-      if (!fresh) throw Error('无法读取续页。')
+      if (!fresh) throw Error(tr('无法读取续页。'))
       try {
         if (p.FPDFPage_CountObjects(fresh) !== p.FPDFPage_CountObjects(page))
-          throw Error('续页内容不一致，已保留原稿。')
+          throw Error(tr('续页内容不一致，已保留原稿。'))
         applyPlan(p, fresh, vp, original, plan, which)
       } finally {
         p.FPDF_ClosePage(fresh)
@@ -383,11 +385,11 @@ export function prepareParagraph(
     const writer = p.PDFiumExt_OpenFileWriter()
     let dest = 0
     try {
-      if (!p.PDFiumExt_SaveAsCopy(handle, writer)) throw Error('无法写入文档副本')
+      if (!p.PDFiumExt_SaveAsCopy(handle, writer)) throw Error(tr('无法写入文档副本'))
       const bytes = p.PDFiumExt_GetFileWriterSize(writer)
       dest = m._malloc(bytes)
       if (!dest || !bytes || p.PDFiumExt_GetFileWriterData(writer, dest, bytes) !== bytes)
-        throw Error('写入 PDF 失败')
+        throw Error(tr('写入 PDF 失败'))
       return { data: new Uint8Array(m.HEAPU8.slice(dest, dest + bytes)), plan }
     } finally {
       if (dest) m._free(dest)

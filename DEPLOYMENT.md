@@ -247,7 +247,7 @@ curl -fsS https://43.143.210.132/api/v1/health
    ```powershell
    Set-Location 'D:\个人项目\CutomPdf'
    npm.cmd ci
-   npm.cmd run package
+   npm.cmd run package -- --notes "本次新增的功能" --notes "本次修复的问题"
    Get-Content -LiteralPath '.\release\纸屿 PDF\api.json' -Encoding UTF8
    npm.cmd run test:package
    ```
@@ -255,7 +255,9 @@ curl -fsS https://43.143.210.132/api/v1/health
 3. 脚本在独立临时目录中组装程序，只保留 Electron 的简体中文、繁体中文和美式英语语言包。EXE 旁的 `api.json` 会将 `releaseBaseUrl` 的值写入 `baseUrl`。压缩包回读成功后，脚本会更新 `release\纸屿 PDF\` 和对应版本的 7z 文件。旧便携目录备份在控制台显示的 `tmp\package-*\previous` 下，确认无需保留后可清理。
 4. 分发 `release/纸屿 PDF-<版本>-win-x64.7z`。用户完整解压到新目录后双击 `纸屿 PDF.exe`。目标电脑使用远程 API 时无需安装 Node.js 或 MySQL。当前打包产物未做代码签名。
 
-发布到仓库时，仅将 `release` 下的新版 7z 文件纳入版本控制，同步更新 README 下载链接。安装 Git LFS 后在仓库执行 `git lfs install --local`，提交前用 `git lfs ls-files` 核对 7z 已纳入 LFS。普通源码克隆不包含解压后的程序目录。
+请将示例升级说明换成本次实际改动。省略说明时，脚本从上一次便携包提交之后的 Git 提交标题生成说明，没有新提交时会提示填写。每次成功打包会自动递增末位版本号，旧版 7z 不会被覆盖。将新版 7z 与自动更新的 `package.json`、`package-lock.json`、`updates.json`、`CHANGELOG.md`、`README.md` 一起提交。安装 Git LFS 后在仓库执行 `git lfs install --local`，提交前用 `git lfs ls-files` 核对 7z 已纳入 LFS。
+
+确认 GitHub 下载可用且目标用户有仓库权限后，可用有版本写入权限的数据库账号执行 `release/publish-<版本>.sql`，再检查 `/api/v1/releases/latest`。SQL 仅在本地生成，执行后旧客户端才能收到线上更新提醒。若使用其他下载渠道，请在发布前调整下载地址。无需给 API 账号增加权限。
 
 桌面客户端通过 Electron 加载本地资源。`npm.cmd run dev` 仅用于预览网页界面，`npm.cmd run build` 只构建前端资源。发布 Windows 客户端请使用 `npm.cmd run package`。
 

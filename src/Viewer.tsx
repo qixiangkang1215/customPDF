@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import { EditorLayer, type EditorProps } from './EditorLayer'
 import type { PageViewport } from 'pdfjs-dist'
@@ -59,7 +60,9 @@ export function Viewer({
     <div className="sheet" style={{ width: zoom * 100 + '%' }}>
       <div className="paper" ref={ref} />
       {editor && viewport && <EditorLayer {...editor} vp={viewport} doc={doc} n={n} />}
-      {(err || n > doc.pdf.numPages) && <div className="missing">{err ? '渲染失败' : '无此页'}</div>}
+      {(err || n > doc.pdf.numPages) && (
+        <div className="missing">{err ? tr('渲染失败') : tr('无此页')}</div>
+      )}
     </div>
   )
 }

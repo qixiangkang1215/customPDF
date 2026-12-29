@@ -1,3 +1,5 @@
+import { tr, locale, useLanguage, translateMessage } from './i18n'
+import { LanguageSelect } from './LanguageSelect'
 import { useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -77,23 +79,25 @@ function when(time: number) {
   if (!time) return '—'
   const d = new Date(time),
     today = new Date()
-  const date = d.toLocaleDateString('zh-CN')
+  const date = d.toLocaleDateString(locale)
   const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1)
   const day =
-    date === today.toLocaleDateString('zh-CN')
-      ? '今天'
-      : date === yesterday.toLocaleDateString('zh-CN')
-        ? '昨天'
+    date === today.toLocaleDateString(locale)
+      ? tr('今天')
+      : date === yesterday.toLocaleDateString(locale)
+        ? tr('昨天')
         : date
   return day + ' ' + d.toTimeString().slice(0, 5)
 }
 function App({
   user,
   version,
+  notes,
   setUser,
 }: {
   user?: User
   version: string
+  notes?: string
   setUser: (user: User | null, warning?: string) => void
 }) {
   const scope = user && !user.legacy ? user.localId + '.' : ''
@@ -147,7 +151,7 @@ function App({
         }
       })
       .catch(() => {
-        if (active) notice('无法读取本机草稿箱，请检查存储空间')
+        if (active) notice(tr('无法读取本机草稿箱，请检查存储空间'))
       })
       .finally(() => {
         if (active) setListing(false)
@@ -166,7 +170,7 @@ function App({
       start({ doc, mode: 'edit', extra: [], fileId: resume.fileId, resume })
       search('')
     } catch (error) {
-      notice('无法打开这份草稿，' + errorText(error))
+      notice(tr('无法打开这份草稿，') + errorText(error))
     } finally {
       loading(false)
     }
@@ -180,9 +184,9 @@ function App({
     loading(true)
     try {
       await removeCopy(info)
-      notice('已删除草稿')
+      notice(tr('已删除草稿'))
     } catch (error) {
-      notice('未能删除草稿，' + errorText(error))
+      notice(tr('未能删除草稿，') + errorText(error))
     } finally {
       refreshDrafts((x) => x + 1)
       setDeleting(undefined)
@@ -199,9 +203,13 @@ function App({
       .library(action, data)
       .then((result) => {
         if (result.error)
-          notice(result.expired ? '登录已过期，请重新登录以同步记录' : '文件记录未同步，' + result.error)
+          notice(
+            result.expired
+              ? tr('登录已过期，请重新登录以同步记录')
+              : tr('文件记录未同步，') + translateMessage(result.error),
+          )
       })
-      .catch(() => notice('文件记录未同步，请检查网络'))
+      .catch(() => notice(tr('文件记录未同步，请检查网络')))
   }
   useEffect(() => {
     if (!window.desktop || !user) return
@@ -211,10 +219,10 @@ function App({
     // Enqueue before the first list request. The server never overwrites newer metadata on import.
     void Promise.all(legacy.map((i) => window.desktop!.library('import', { ...i, star: !!i.star })))
       .then((results) => {
-        if (results.some((r) => r.error)) notice('部分旧文件记录未同步')
+        if (results.some((r) => r.error)) notice(tr('部分旧文件记录未同步'))
         else localStorage.setItem(marker, '1')
       })
-      .catch(() => notice('旧文件记录未同步'))
+      .catch(() => notice(tr('旧文件记录未同步')))
   }, [])
   useEffect(() => {
     setMatches(undefined)
@@ -239,7 +247,7 @@ function App({
           if (q || view !== 'all') setMatches([...files, ...defaults])
           else setItems([...files, ...defaults])
         } catch {
-          if (active) notice('无法获取最新文件记录，暂时显示本机缓存')
+          if (active) notice(tr('无法获取最新文件记录，暂时显示本机缓存'))
         }
       },
       q ? 250 : 0,
@@ -260,12 +268,12 @@ function App({
           return false
         }
         if (!result.user) {
-          notice(result.error || '设置保存失败')
+          notice(translateMessage(result.error) || tr('设置保存失败'))
           return false
         }
         setUser(result.user)
       } catch {
-        notice('设置保存失败，请重试')
+        notice(tr('设置保存失败，请重试'))
         return false
       } finally {
         sync(false)
@@ -337,7 +345,7 @@ function App({
   async function open(sources: (Item | File)[], task: Picker) {
     if (busy || !sources.length) return
     if (sources.length > 1 && task !== 'merge' && task !== 'append') {
-      if (session || picker) return notice('请一次选择一份 PDF')
+      if (session || picker) return notice(tr('请一次选择一份 PDF'))
       task = 'merge'
     }
     const docs: Doc[] = []
@@ -345,7 +353,7 @@ function App({
     loading(true)
     try {
       for (const s of sources) {
-        if (!/\.pdf$/i.test(s.name)) throw Error('仅支持 PDF 文件')
+        if (!/\.pdf$/i.test(s.name)) throw Error(tr('仅支持 PDF 文件'))
         let id = '',
           data: Bytes | undefined | null
         if (s instanceof File) {
@@ -358,7 +366,7 @@ function App({
               ? await window.desktop.reopen(id)
               : memory.get(id)
         }
-        if (!data) throw Error('本机找不到该文件，可能已移动或来自其他设备，请重新选择 PDF。')
+        if (!data) throw Error(tr('本机找不到该文件，可能已移动或来自其他设备，请重新选择 PDF。'))
         const d = await parse(s.name, data)
         docs.push(d)
       }
@@ -472,7 +480,7 @@ function App({
         }}
       />
       {session ? (
-        <Suspense fallback={<div className="veil">正在加载…</div>}>
+        <Suspense fallback={<div className="veil">{tr('正在加载…')}</div>}>
           <Workspace
             {...session}
             owner={owner}
@@ -495,9 +503,9 @@ function App({
               纸屿 <strong>PDF</strong>
             </div>
             {nav.map(([name, Ic], i) => (
-              <button key={name} className={tab === i ? 'active' : ''} onClick={() => go(i)}>
+              <button key={tr(name)} className={tab === i ? 'active' : ''} onClick={() => go(i)}>
                 <Ic />
-                {name}
+                {tr(name)}
                 {i === draftTab && drafts.length > 0 && (
                   <small className="draftCount" aria-hidden="true">
                     {drafts.length}
@@ -505,11 +513,11 @@ function App({
                 )}
               </button>
             ))}
-            <div className="sideTitle">PDF 工具</div>
+            <div className="sideTitle">{tr('PDF 工具')}</div>
             {tools.map((t) => (
               <button key={t.id} onClick={() => pick(t.id)}>
                 <t.icon />
-                {t.label}
+                {tr(t.label)}
               </button>
             ))}
             <div className="spacer" />
@@ -517,37 +525,37 @@ function App({
             {user && (
               <button className="aboutButton" onClick={() => show('about')}>
                 <Info />
-                关于与更新 <small>{release.info?.available ? '新版' : 'v' + version}</small>
+                {tr('关于与更新')} <small>{release.info?.available ? tr('新版') : 'v' + version}</small>
               </button>
             )}
             <button onClick={() => show('help')}>
               <CircleHelp />
-              使用帮助
+              {tr('使用帮助')}
             </button>
             <button onClick={() => show('settings')}>
               <Settings2 />
-              设置
+              {tr('设置')}
             </button>
           </aside>
           <main className="dashboard">
             <header className="title">
               {tab === profileTab ? (
                 <>
-                  <button className="icon" title="返回工作台" onClick={() => go(0)}>
+                  <button className="icon" title={tr('返回工作台')} onClick={() => go(0)}>
                     <ChevronLeft />
                   </button>
-                  <h1 style={{ marginRight: 'auto' }}>个人中心</h1>
+                  <h1 style={{ marginRight: 'auto' }}>{tr('个人中心')}</h1>
                 </>
               ) : (
                 <>
-                  <h1>{nav[tab][0]}</h1>
+                  <h1>{tr(nav[tab][0])}</h1>
                   <div className="search">
                     <Search size={17} />
                     <input
                       ref={field}
                       value={query}
                       onChange={(e) => search(e.target.value)}
-                      placeholder={tab === draftTab ? '搜索草稿…' : '搜索文件…'}
+                      placeholder={tab === draftTab ? tr('搜索草稿…') : tr('搜索文件…')}
                     />
                     {query ? (
                       <button onClick={() => search('')}>
@@ -560,8 +568,8 @@ function App({
                   {user && (
                     <button
                       className="accountLink"
-                      title="个人中心"
-                      aria-label="个人中心"
+                      title={tr('个人中心')}
+                      aria-label={tr('个人中心')}
                       onClick={() => go(profileTab)}
                     >
                       <Avatar user={user} />
@@ -587,44 +595,46 @@ function App({
                   <header className="section">
                     <p>
                       {draftOffline
-                        ? '未连接云端，当前仅显示本机缓存。'
-                        : '登录同一账号可跨设备继续编辑。仅本机草稿可打开后再次暂存以同步。'}
+                        ? tr('未连接云端，当前仅显示本机缓存。')
+                        : tr('登录同一账号可跨设备继续编辑。仅本机草稿可打开后再次暂存以同步。')}
                     </p>
                     <button
                       className="link"
                       disabled={listing}
                       onClick={() => refreshDrafts((x) => x + 1)}
                     >
-                      {listing ? '刷新中…' : '刷新草稿'}
+                      {listing ? tr('刷新中…') : tr('刷新草稿')}
                     </button>
                   </header>
                   <div className="library">
                     <div className="row labels">
-                      <span>文件名称</span>
-                      <span>文件大小</span>
-                      <span>上次编辑页</span>
-                      <span>暂存时间</span>
-                      <span>操作</span>
+                      <span>{tr('文件名称')}</span>
+                      <span>{tr('文件大小')}</span>
+                      <span>{tr('上次编辑页')}</span>
+                      <span>{tr('暂存时间')}</span>
+                      <span>{tr('操作')}</span>
                     </div>
                     {visibleDrafts.map((d) => (
                       <div key={d.id} className="row entry" onClick={() => void resumeDraft(d)}>
                         <button className="filename" title={d.name}>
                           <FileBadge />
                           <span>{d.name}</span>
-                          <small>{d.synced ? (draftOffline ? '缓存' : '已同步') : '仅本机'}</small>
+                          <small>
+                            {d.synced ? (draftOffline ? tr('缓存') : tr('已同步')) : tr('仅本机')}
+                          </small>
                         </button>
                         <span>{size(d.bytes)}</span>
                         <span>
                           {d.page} / {d.pages}
                         </span>
-                        <span title={new Date(d.time).toLocaleString()}>{when(d.time)}</span>
+                        <span title={new Date(d.time).toLocaleString(locale)}>{when(d.time)}</span>
                         <div className="actions">
-                          <button className="icon" title="继续编辑草稿">
+                          <button className="icon" title={tr('继续编辑草稿')}>
                             <FilePenLine />
                           </button>
                           <button
                             className="icon"
-                            title="删除草稿"
+                            title={tr('删除草稿')}
                             onClick={(e) => {
                               e.stopPropagation()
                               setDeleting(d)
@@ -638,7 +648,9 @@ function App({
                     {!visibleDrafts.length && !listing && (
                       <div className="empty">
                         <Archive size={32} />
-                        {query ? '没有找到相关草稿' : '编辑 PDF 时点击「暂存」，下次可以在这里继续。'}
+                        {query
+                          ? tr('没有找到相关草稿')
+                          : tr('编辑 PDF 时点击「暂存」，下次可以在这里继续。')}
                       </div>
                     )}
                   </div>
@@ -650,31 +662,31 @@ function App({
                       {drafts[0] && (
                         <button className="resumeDraft" onClick={() => void resumeDraft(drafts[0])}>
                           <FilePenLine size={18} />
-                          <strong>继续编辑</strong>
+                          <strong>{tr('继续编辑')}</strong>
                           <span>{drafts[0].name}</span>
                           <small>
-                            第 {drafts[0].page} 页 · {when(drafts[0].time)}
+                            {tr('第 {0} 页', drafts[0].page)} · {when(drafts[0].time)}
                           </small>
                           <ChevronRight size={16} />
                         </button>
                       )}
                       <section className="hero">
-                        <h2>拖放 PDF 文件到这里</h2>
+                        <h2>{tr('拖放 PDF 文件到这里')}</h2>
                         <p>
                           <ShieldCheck size={16} />
-                          本地编辑，点击暂存会同步完整 PDF
+                          {tr('本地编辑，点击暂存会同步完整 PDF')}
                         </p>
                         <button className="primary" onClick={() => choose(mode)}>
                           <FolderOpen size={20} />
-                          打开文件 <kbd>Ctrl O</kbd>
+                          {tr('打开文件')} <kbd>Ctrl O</kbd>
                         </button>
                       </section>
-                      <h2 className="section">常用工具</h2>
+                      <h2 className="section">{tr('常用工具')}</h2>
                       <div className="tools">
                         {tools.map((t) => (
-                          <button title={t.desc} key={t.id} onClick={() => pick(t.id)}>
+                          <button title={tr(t.desc)} key={t.id} onClick={() => pick(t.id)}>
                             <ToolIcon mode={t.id} />
-                            {t.label}
+                            {tr(t.label)}
                           </button>
                         ))}
                       </div>
@@ -682,44 +694,50 @@ function App({
                   )}
                   <header className="section">
                     <h2>
-                      {query ? '搜索结果' : tab === 3 ? '最近编辑' : tab === 2 ? '我的收藏' : '最近打开'}
+                      {query
+                        ? tr('搜索结果')
+                        : tab === 3
+                          ? tr('最近编辑')
+                          : tab === 2
+                            ? tr('我的收藏')
+                            : tr('最近打开')}
                     </h2>
                     {home ? (
                       <button className="link" onClick={() => go(1)}>
-                        查看全部
+                        {tr('查看全部')}
                         <ArrowRight size={15} />
                       </button>
                     ) : (
                       <button className="primary" onClick={() => choose(mode)}>
                         <FolderOpen size={17} />
-                        打开文件
+                        {tr('打开文件')}
                       </button>
                     )}
                   </header>
                   <div className="library">
                     <div className="row labels">
-                      <span>文件名称</span>
-                      <span>文件大小</span>
-                      <span>页数</span>
-                      <span>{tab === 3 ? '编辑时间' : '打开时间'}</span>
-                      <span>操作</span>
+                      <span>{tr('文件名称')}</span>
+                      <span>{tr('文件大小')}</span>
+                      <span>{tr('页数')}</span>
+                      <span>{tab === 3 ? tr('编辑时间') : tr('打开时间')}</span>
+                      <span>{tr('操作')}</span>
                     </div>
                     {visible.slice(0, home ? 5 : undefined).map((item, i) => (
                       <div key={item.id} className="row entry" onClick={() => open([item], mode)}>
                         <button className="filename" title={item.name}>
                           <FileBadge />
                           <span>{item.name}</span>
-                          {sample(item.id) && <small>示例</small>}
+                          {sample(item.id) && <small>{tr('示例')}</small>}
                         </button>
                         <span>{size(item.bytes)}</span>
-                        <span>{item.pages} 页</span>
-                        <span title={tab === 3 ? '已编辑 ' + item.edits + ' 次' : undefined}>
+                        <span>{tr('{0} 页', item.pages)}</span>
+                        <span title={tab === 3 ? tr('已编辑 {0} 次', item.edits ?? 0) : undefined}>
                           {when(tab === 3 ? item.edited || 0 : item.time)}
                         </span>
                         <div className="actions">
                           <button
                             className="icon"
-                            title={item.star ? '取消收藏' : '收藏'}
+                            title={item.star ? tr('取消收藏') : tr('收藏')}
                             onClick={(e) => {
                               e.stopPropagation()
                               toggleFavorite(item)
@@ -733,7 +751,7 @@ function App({
                           </button>
                           <button
                             className="icon"
-                            title="更多操作"
+                            title={tr('更多操作')}
                             onClick={(e) => {
                               e.stopPropagation()
                               more(menu === item.id ? '' : item.id)
@@ -751,15 +769,15 @@ function App({
                             >
                               <button onClick={() => open([item], 'parse')}>
                                 <ArrowUpRight />
-                                解析文字
+                                {tr('解析文字')}
                               </button>
                               <button onClick={() => open([item], 'convert')}>
                                 <RepeatIcon />
-                                格式转换
+                                {tr('格式转换')}
                               </button>
                               <button onClick={() => forget([item])}>
                                 <Trash2 />
-                                移除记录
+                                {tr('移除记录')}
                               </button>
                             </div>
                           )}
@@ -770,12 +788,12 @@ function App({
                       <div className="empty">
                         <FileUp size={32} />
                         {query
-                          ? '没有找到相关文件'
+                          ? tr('没有找到相关文件')
                           : tab === 3
-                            ? '编辑 PDF 后，原文件会在这里显示'
+                            ? tr('编辑 PDF 后，原文件会在这里显示')
                             : tab === 2
-                              ? '点击文件旁的星标即可收藏'
-                              : '暂无记录，打开 PDF 后会在这里显示'}
+                              ? tr('点击文件旁的星标即可收藏')
+                              : tr('暂无记录，打开 PDF 后会在这里显示')}
                       </div>
                     )}
                   </div>
@@ -786,33 +804,33 @@ function App({
         </>
       )}
       {deleting && (
-        <Modal title="删除草稿？" close={() => setDeleting(undefined)}>
+        <Modal title={tr('删除草稿？')} close={() => setDeleting(undefined)}>
           <p className="draftName">
-            将删除「{deleting.name}」的本机和云端草稿。删除后无法恢复，原文件不受影响。
+            {tr('将删除「{0}」的本机和云端草稿。删除后无法恢复，原文件不受影响。', deleting.name)}
           </p>
           <div className="draftChoices">
             <button className="secondary" onClick={() => setDeleting(undefined)}>
-              取消
+              {tr('取消')}
             </button>
             <button className="primary" disabled={busy} onClick={() => void deleteCopy(deleting)}>
-              确认删除
+              {tr('确认删除')}
             </button>
           </div>
         </Modal>
       )}
       {picker && (
         <Modal
-          title={active?.label || (picker === 'second' ? '选择对比文档' : '添加 PDF')}
+          title={active ? tr(active.label) : picker === 'second' ? tr('选择对比文档') : tr('添加 PDF')}
           close={() => pick(null)}
         >
           <button className="drop" onClick={() => choose(picker)}>
             <FileUp size={30} />
-            <b>选择 PDF 文件或拖放到此处</b>
-            <span>{active?.desc || '文件仅在本机处理'}</span>
+            <b>{tr('选择 PDF 文件或拖放到此处')}</b>
+            <span>{active ? tr(active.desc) : tr('文件仅在本机处理')}</span>
           </button>
           {items.length > 0 && (
             <>
-              <h3>最近打开</h3>
+              <h3>{tr('最近打开')}</h3>
               <div className="options">
                 {items.map((r) => (
                   <button key={r.id} onClick={() => open([r], picker)}>
@@ -826,20 +844,27 @@ function App({
           )}
         </Modal>
       )}
-      {modal === 'about' && <About release={release} version={version} close={() => show(null)} />}
+      {modal === 'about' && (
+        <About release={release} version={version} notes={notes} close={() => show(null)} />
+      )}
       {modal === 'help' && (
-        <Modal title="使用帮助" close={() => show(null)}>
-          <p>按 Ctrl + O 打开文件，Ctrl + K 搜索历史记录。一次拖入多个 PDF 即可合并。</p>
-          <p>按 Ctrl + Shift + S 暂存并同步完整 PDF 和未确认的文字。登录同一账号，从草稿箱继续编辑。</p>
+        <Modal title={tr('使用帮助')} close={() => show(null)}>
+          <p>{tr('按 Ctrl + O 打开文件，Ctrl + K 搜索历史记录。一次拖入多个 PDF 即可合并。')}</p>
+          <p>
+            {tr(
+              '按 Ctrl + Shift + S 暂存并同步完整 PDF 和未确认的文字。登录同一账号，从草稿箱继续编辑。',
+            )}
+          </p>
           {tools.map((t) => (
             <p key={t.id}>
-              <b>{t.label}　</b>
-              {t.desc}
+              <b>{tr(t.label)}　</b>
+              {tr(t.desc)}
             </p>
           ))}
           <p>
-            单击编辑原文，或按住鼠标左键跨行拖选后输入替换。按 Enter 应用，Esc
-            取消。修改时优先匹配原文字体。扫描件和轮廓文字可添加新内容，无法直接改字。请勿用此工具脱敏。
+            {tr(
+              '单击编辑原文，或按住鼠标左键跨行拖选后输入替换。按 Enter 应用，Esc 取消。修改时优先匹配原文字体。扫描件和轮廓文字可添加新内容，无法直接改字。请勿用此工具脱敏。',
+            )}
           </p>
           <button
             className="primary"
@@ -847,28 +872,32 @@ function App({
               resetSamples()
               show(null)
               go(0)
-              notice('已恢复内置示例')
+              notice(tr('已恢复内置示例'))
             }}
           >
-            恢复示例文档
+            {tr('恢复示例文档')}
           </button>
         </Modal>
       )}
       {modal === 'settings' && (
-        <Modal title="设置" close={() => show(null)}>
+        <Modal title={tr('设置')} close={() => show(null)}>
           <label className="setting">
-            打开文件时进入
+            {tr('界面语言')}
+            <LanguageSelect />
+          </label>
+          <label className="setting">
+            {tr('打开文件时进入')}
             <select
               disabled={syncing}
               value={mode}
               onChange={(e) => void savePreferences({ mode: e.target.value as 'parse' | 'edit' })}
             >
-              <option value="edit">编辑 PDF</option>
-              <option value="parse">PDF 解析</option>
+              <option value="edit">{tr('编辑 PDF')}</option>
+              <option value="parse">{tr('PDF 解析')}</option>
             </select>
           </label>
           <label className="setting">
-            记录最近打开的文件
+            {tr('记录最近打开的文件')}
             <input
               type="checkbox"
               checked={keep}
@@ -877,30 +906,31 @@ function App({
             />
           </label>
           <p>
-            账号同步文件名、大小、页数、收藏及打开和编辑时间。 暂存会同步完整 PDF
-            和编辑内容，路径保留在本机。清空历史会保留收藏、草稿与原文件。
+            {tr(
+              '账号同步文件名、大小、页数、收藏及打开和编辑时间。 暂存会同步完整 PDF 和编辑内容，路径保留在本机。清空历史会保留收藏、草稿与原文件。',
+            )}
           </p>
           <button
             className="secondary"
             onClick={() => {
               clearHistory()
-              notice('已清空历史记录')
+              notice(tr('已清空历史记录'))
             }}
           >
-            清空历史记录
+            {tr('清空历史记录')}
           </button>
         </Modal>
       )}
       {drag && (
         <div className="veil drag">
           <FileUp />
-          松开以导入 PDF
+          {tr('松开以导入 PDF')}
         </div>
       )}
       {busy && (
         <div className="veil busy">
           <LoaderCircle className="spin" />
-          {deleting ? '正在删除草稿…' : '正在打开文档…'}
+          {deleting ? tr('正在删除草稿…') : tr('正在打开文档…')}
         </div>
       )}
       {toast && (
@@ -913,12 +943,13 @@ function App({
 }
 const RepeatIcon = tools[3].icon
 function Desktop() {
+  useLanguage()
   const [session, setSession] = useState<AccountResult>()
   useEffect(() => {
     window.desktop
       ?.account('session')
       .then(setSession)
-      .catch(() => setSession({ error: '无法读取登录信息，请重新启动应用。' }))
+      .catch(() => setSession({ error: tr('无法读取登录信息，请重新启动应用。') }))
   }, [])
   function setUser(user: User | null, warning?: string) {
     setSession((old) => ({ ...old, user, error: warning }))
@@ -927,7 +958,7 @@ function Desktop() {
   if (!session?.version)
     return (
       <div className="veil">
-        {session?.error || '正在启动…'}
+        {translateMessage(session?.error) || tr('正在启动…')}
         <Controls />
       </div>
     )
@@ -940,6 +971,14 @@ function Desktop() {
         warning={session.error}
       />
     )
-  return <App key={session.user.id} user={session.user} version={session.version} setUser={setUser} />
+  return (
+    <App
+      key={session.user.id}
+      user={session.user}
+      version={session.version}
+      notes={session.notes}
+      setUser={setUser}
+    />
+  )
 }
 createRoot(document.getElementById('root')!).render(<Desktop />)

@@ -84,8 +84,16 @@ async function start() {
   })
   session.defaultSession.setPermissionRequestHandler((_wc, _p, done) => done(false))
   handle('account', async (action, data) => {
-    if (action === 'session')
-      return { user: auth.user(), version: app.getVersion(), canMigrate: auth.canMigrate() }
+    if (action === 'session') {
+      const version = app.getVersion()
+      const current = require('../updates.json')
+      return {
+        user: auth.user(),
+        version,
+        notes: current.version === version ? current.notes : '',
+        canMigrate: auth.canMigrate(),
+      }
+    }
     const result = await auth.run(action, data)
     if (result.expired || (!result.error && ['login', 'register', 'migrate', 'logout'].includes(action)))
       await loadHistory()
@@ -141,12 +149,12 @@ async function start() {
     for (const id of ids) recent.delete(id)
     await savePaths()
   })
-  handle('save', async (name, bytes) => {
+  handle('save', async (name, bytes, locale) => {
     const ext = path.extname(name).slice(1).toLowerCase()
     if (!['pdf', 'png', 'jpg', 'txt', 'json', 'zip'].includes(ext) || !(bytes instanceof Uint8Array))
       throw Error()
     const { filePath } = await dialog.showSaveDialog(win, {
-      title: '另存为',
+      title: locale === 'en-US' ? 'Save As' : locale === 'zh-TW' ? '另存新檔' : '另存为',
       defaultPath: path.basename(name),
       filters: [{ name: ext.toUpperCase(), extensions: [ext] }],
     })

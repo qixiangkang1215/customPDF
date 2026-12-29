@@ -219,6 +219,17 @@ header,
   width: 19px;
   height: 19px;
 }
+.sidebar:lang(en) {
+  min-width: 222px;
+}
+.sidebar:lang(en) button {
+  padding-inline: 12px;
+  gap: 10px;
+  font-size: 14px;
+}
+.sidebar:lang(en) .aboutButton {
+  font-size: 13px;
+}
 .draftCount {
   margin-left: auto;
   padding: 1px 7px;
@@ -262,6 +273,7 @@ header,
 }
 .draftChoices {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
@@ -631,6 +643,30 @@ kbd {
   max-height: 90vh;
   overflow: auto;
   box-shadow: 0 12px 50px #122f6326;
+}
+.modal:lang(en):has(.draftChoices .link) {
+  width: min(560px, 95vw);
+}
+.languageSelect {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  -webkit-app-region: no-drag;
+}
+.languageSelect svg {
+  position: absolute;
+  left: 10px;
+  pointer-events: none;
+  color: var(--blue);
+}
+.languageSelect select {
+  width: 132px;
+  padding-left: 32px;
+  cursor: pointer;
+}
+.loginPage .languageSelect {
+  margin-left: auto;
+  margin-right: 16px;
 }
 .modal header,
 .setting {

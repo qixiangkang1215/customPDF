@@ -24,5 +24,5 @@ contextBridge.exposeInMainWorld('desktop', {
   remember: (file) => ipcRenderer.invoke('remember', webUtils.getPathForFile(file)),
   reopen: (id) => ipcRenderer.invoke('reopen', id),
   forget: (ids) => ipcRenderer.invoke('forget', ids),
-  save: (name, bytes) => ipcRenderer.invoke('save', name, bytes),
+  save: (name, bytes, locale) => ipcRenderer.invoke('save', name, bytes, locale),
 })

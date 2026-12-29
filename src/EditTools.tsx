@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import { useRef } from 'react'
 import {
   TextCursorInput,
@@ -65,15 +66,15 @@ export function EditTools({
       })
       choose('image')
     } catch {
-      notice('无法打开图片，请选择 PNG、JPG 或 WebP')
+      notice(tr('无法打开图片，请选择 PNG、JPG 或 WebP'))
     }
   }
   const drawing = !['edit', 'text', 'image'].includes(tool)
   return (
     <>
       <div className="editHeading">
-        <h2>编辑 PDF</h2>
-        {tool === 'edit' && count > 0 && <span>{count} 处可编辑</span>}
+        <h2>{tr('编辑 PDF')}</h2>
+        {tool === 'edit' && count > 0 && <span>{tr('{0} 处可编辑', count)}</span>}
       </div>
       <input
         type="file"
@@ -94,7 +95,7 @@ export function EditTools({
             onClick={() => (id === 'image' ? input.current?.click() : choose(id))}
           >
             <Ic />
-            {title}
+            {tr(title)}
           </button>
         ))}
       </div>
@@ -112,14 +113,14 @@ export function EditTools({
             ))}
             <input
               type="color"
-              aria-label="自定义颜色"
+              aria-label={tr('自定义颜色')}
               value={brush.color}
               onChange={(e) => change({ ...brush, color: e.target.value })}
             />
           </div>
           {tool !== 'mark' && (
             <label>
-              线宽
+              {tr('线宽')}
               <input
                 type="range"
                 min="1"
@@ -136,24 +137,24 @@ export function EditTools({
         <MousePointer2 size={16} />
         <span>
           {active
-            ? '页面放不下时会自动插入续页。Shift + Enter 换行，Enter 应用，Esc 取消。'
+            ? tr('页面放不下时会自动插入续页。Shift + Enter 换行，Enter 应用，Esc 取消。')
             : tool === 'edit'
               ? count === -1
-                ? '正在识别可编辑文字…'
+                ? tr('正在识别可编辑文字…')
                 : count === -2
-                  ? '无法读取原文，可使用添加文字和绘图工具。'
+                  ? tr('无法读取原文，可使用添加文字和绘图工具。')
                   : count === 0
-                    ? '未识别到可编辑文字。扫描件或轮廓文字可使用添加文字工具。'
-                    : '单击编辑原文，按住鼠标跨行拖选，直接输入替换选中文字。'
+                    ? tr('未识别到可编辑文字。扫描件或轮廓文字可使用添加文字工具。')
+                    : tr('单击编辑原文，按住鼠标跨行拖选，直接输入替换选中文字。')
               : tool === 'text'
-                ? '点击页面空白处，直接输入新文字。'
+                ? tr('点击页面空白处，直接输入新文字。')
                 : tool === 'image'
-                  ? image?.name + ' · 点击放置，或拖动指定图片宽度。'
+                  ? image?.name + tr(' · 点击放置，或拖动指定图片宽度。')
                   : tool === 'pen'
-                    ? '按住鼠标在页面上自由绘制。'
+                    ? tr('按住鼠标在页面上自由绘制。')
                     : tool === 'mark'
-                      ? '按住鼠标拖出矩形，标记页面重点。'
-                      : '在页面上按住鼠标拖动绘制。'}
+                      ? tr('按住鼠标拖出矩形，标记页面重点。')
+                      : tr('在页面上按住鼠标拖动绘制。')}
         </span>
       </div>
     </>

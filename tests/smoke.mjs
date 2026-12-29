@@ -14,12 +14,29 @@ const dir = path.resolve('tmp/test-' + Date.now())
 mkdirSync(dir, { recursive: true })
 const exe = process.env.TEST_EXE
 const backend = await fixture(dir)
-const app = await _electron.launch({
-  env: { ...process.env, ZHIYU_API_URL: backend.url },
-  args: [...(exe ? [] : ['.']), '--user-data-dir=' + dir],
-  executablePath: exe,
-  timeout: 20000,
-})
+const launch = () =>
+  _electron.launch({
+    env: { ...process.env, ZHIYU_API_URL: backend.url },
+    args: [...(exe ? [] : ['.']), '--user-data-dir=' + dir],
+    executablePath: exe,
+    timeout: 20000,
+  })
+const firstLaunch = await launch()
+try {
+  const login = await firstLaunch.firstWindow()
+  login.setDefaultTimeout(8000)
+  await login.getByLabel('账号', { exact: true }).fill('language-test')
+  await login.getByLabel('界面语言').selectOption('en-US')
+  await login.getByRole('button', { name: 'Sign in', exact: true }).waitFor()
+  assert.equal(await login.getByLabel('Username').inputValue(), 'language-test')
+  await login.getByTitle('Close', { exact: true }).click()
+  const closed = firstLaunch.waitForEvent('close', { timeout: 12000 })
+  await login.getByRole('button', { name: 'Confirm' }).click()
+  await closed
+} finally {
+  await firstLaunch.evaluate(({ app }) => app.exit(0)).catch(() => {})
+}
+const app = await launch()
 const errors = []
 const p = await app.firstWindow()
 p.setDefaultTimeout(8000)
@@ -107,6 +124,13 @@ try {
     await p.locator('.hero').waitFor()
   }
   await p.locator('.loginPage').waitFor()
+  const language = p.locator('.languageSelect select')
+  await btn('Sign in').waitFor()
+  assert.equal(await p.locator('html').getAttribute('lang'), 'en-US')
+  await shot('login-en')
+  await language.selectOption('zh-TW')
+  await btn('登入').waitFor()
+  await language.selectOption('zh-CN')
   await shot('login')
   await title('关闭')
   await p.getByRole('dialog', { name: '退出纸屿 PDF？' }).waitFor()
@@ -127,6 +151,38 @@ try {
   )
   console.log('second launch restored primary instance', dir)
   await register('paper-test', 'WindowTest123')
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1000, 680))
+  await click('设置')
+  await language.selectOption('zh-TW')
+  await p.getByRole('combobox', { name: '介面語言' }).waitFor()
+  await title('關閉視窗')
+  await click('設定')
+  await language.selectOption('en-US')
+  await shot('settings-en')
+  await title('Close dialog')
+  await p.getByPlaceholder('Search files…').waitFor()
+  await shot('home-en')
+  await p.locator('.aboutButton').click()
+  const online = backend.state.release
+  backend.state.release = { error: '无法检查更新，请检查网络和 API 配置' }
+  await click('Check for updates')
+  await p.getByText('Cannot check for updates. Check your network and API settings.').waitFor()
+  await p.getByText("What's new", { exact: true }).waitFor()
+  assert((await p.locator('.releaseNotes').innerText()).trim().length > 0)
+  await shot('offline-notes-en')
+  backend.state.release = online
+  await title('Close dialog')
+  await p.locator('.entry .filename').first().click()
+  await wait()
+  await btn('Save draft').waitFor()
+  await btn('Edit text').waitFor()
+  await shot('editor-en')
+  await title('Back to home')
+  await click('Settings')
+  await language.selectOption('zh-CN')
+  await title('关闭窗口')
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1320, 890))
+  console.log('verified login and settings language switch, persistence and editor')
   await p.locator('.entry').first().getByTitle('收藏', { exact: true }).click()
   await click('个人中心')
   await field('昵称', '山野旅行者')
@@ -163,6 +219,9 @@ try {
   await p.locator('.aboutButton').click()
   await click('检查更新')
   await p.getByText('已是最新版本').waitFor()
+  const currentRelease = JSON.parse(readFileSync('updates.json', 'utf8'))
+  await p.getByText('当前版本 v' + currentRelease.version).waitFor()
+  assert.equal(await p.locator('.releaseNotes').innerText(), currentRelease.notes)
   await shot('version')
   await title('关闭窗口')
   console.log('verified registration, profile, password rotation, logout, account isolation and version')
@@ -224,7 +283,7 @@ try {
     await p.mouse.move(...points[0])
     await p.mouse.down()
     await p.mouse.move(...points[1], { steps: 10 })
-    assert((await p.locator('.selectedText').count()) >= 2)
+    await p.locator('.selectedText').nth(1).waitFor({ state: 'attached' })
     await p.mouse.up()
     const selected = await inline.evaluate((el) => ({
       before: el.value.slice(0, el.selectionStart),
