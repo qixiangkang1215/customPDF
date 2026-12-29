@@ -1,0 +1,537 @@
+import { useEffect, useState, useRef, type FormEvent } from 'react'
+import {
+  ArrowRight,
+  Check,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  LogOut,
+  RefreshCw,
+  ShieldCheck,
+  UserRound,
+  ExternalLink,
+  CircleArrowUp,
+  Monitor,
+  ChevronRight,
+} from 'lucide-react'
+import { Controls, Modal, type LoginLog } from './ui'
+import './account.css'
+
+export type User = {
+  id: string
+  username: string
+  name: string
+  email: string
+  phone: string
+  color: number
+  legacy: boolean
+  localId: string
+  keep: boolean
+  mode: 'edit' | 'parse'
+  skippedVersion: string | null
+}
+export type AccountResult = {
+  localOnly?: boolean
+  expired?: boolean
+  user?: User | null
+  error?: string
+  version?: string
+  canMigrate?: boolean
+}
+export type Release = {
+  error?: string
+  available?: boolean
+  version?: string
+  notes?: string
+  url?: string
+  online?: boolean
+}
+const colors = ['#3367e5', '#6c58cd', '#138576', '#bd642a', '#b24975']
+const failure = '操作失败，请稍后重试'
+export function Avatar({ user }: { user: User }) {
+  return (
+    <span className="avatar" style={{ background: colors[user.color] }}>
+      {Array.from(user.name)[0]?.toUpperCase()}
+    </span>
+  )
+}
+function Password({ label, id, fresh = false }: { label: string; id: string; fresh?: boolean }) {
+  const [visible, toggle] = useState(false)
+  return (
+    <div className="accountField">
+      <label htmlFor={id}>{label}</label>
+      <div className="withIcon">
+        <LockKeyhole size={18} />
+        <input
+          id={id}
+          name={id}
+          type={visible ? 'text' : 'password'}
+          required
+          maxLength={128}
+          autoComplete={fresh ? 'new-password' : 'current-password'}
+          placeholder={fresh ? '至少 8 位字符' : '请输入密码'}
+        />
+        <button type="button" title={visible ? '隐藏密码' : '显示密码'} onClick={() => toggle(!visible)}>
+          {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+        </button>
+      </div>
+    </div>
+  )
+}
+export function Login({
+  version,
+  onLogin,
+  canMigrate,
+  warning,
+}: {
+  version: string
+  onLogin: (u: User) => void
+  canMigrate?: boolean
+  warning?: string
+}) {
+  const [register, setRegister] = useState(false)
+  const [migrate, setMigrate] = useState(false)
+  const [error, warn] = useState(warning || '')
+  const [busy, setBusy] = useState(false)
+  const [username, setName] = useState('')
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (busy) return
+    const data = Object.fromEntries(new FormData(e.currentTarget))
+    if (register && data.password !== data.repeat) return warn('两次输入的密码不一致')
+    setBusy(true)
+    warn('')
+    try {
+      const result = await window.desktop!.account(
+        migrate ? 'migrate' : register ? 'register' : 'login',
+        {
+          username,
+          password: data.password,
+        },
+      )
+      if (result.user) onLogin(result.user)
+      else warn(result.error || failure)
+    } catch {
+      warn(failure)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <main className="loginPage">
+      <header>
+        <div className="brand">
+          <img src="./logo.svg" alt="" />
+          纸屿 <strong>PDF</strong>
+        </div>
+        <Controls />
+      </header>
+      <section className="welcome">
+        <div>
+          <h1>专注阅读，自在编辑</h1>
+          <p>从一页文字，到一整份 PDF。</p>
+        </div>
+      </section>
+      <section className="authPane">
+        <form className="accountForm" key={String(register) + String(migrate)} onSubmit={submit}>
+          <h2>{migrate ? '迁移本机账号' : register ? '创建账号' : '欢迎回来'}</h2>
+          <p>
+            {migrate
+              ? '输入旧账号和密码以同步资料和文件记录。点击暂存会同步完整 PDF。'
+              : register
+                ? '注册后可在连接同一服务的电脑上登录。'
+                : '登录后同步收藏和文件记录。点击暂存会同步完整 PDF 和编辑内容。'}
+          </p>
+          <div className="accountField">
+            <label htmlFor="username">账号</label>
+            <div className="withIcon">
+              <UserRound size={18} />
+              <input
+                autoFocus
+                id="username"
+                autoComplete="username"
+                required
+                maxLength={32}
+                value={username}
+                placeholder={
+                  register
+                    ? '2–32 位，支持中文、字母和数字'
+                    : migrate
+                      ? '请输入原本机账号'
+                      : '请输入账号'
+                }
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+          </div>
+          <Password id="password" label="密码" fresh={register} />
+          {register && <Password id="repeat" label="确认密码" fresh />}
+          <div className="accountError" role="alert">
+            {error}
+          </div>
+          <button className="primary" disabled={busy}>
+            {busy ? '请稍候…' : migrate ? '确认迁移并登录' : register ? '注册并登录' : '登录'}
+            <ArrowRight size={18} />
+          </button>
+          <div className="swapAuth">
+            {register || migrate ? '已有账号？' : '首次使用？'}
+            <button
+              type="button"
+              className="link"
+              disabled={busy}
+              onClick={() => {
+                setRegister(!register && !migrate)
+                setMigrate(false)
+                warn('')
+              }}
+            >
+              {register || migrate ? '返回登录' : '创建账号'}
+            </button>
+            {canMigrate && !register && !migrate && (
+              <button
+                type="button"
+                disabled={busy}
+                className="link"
+                style={{ marginLeft: 20 }}
+                onClick={() => {
+                  setMigrate(true)
+                  warn('')
+                }}
+              >
+                迁移本机账号
+              </button>
+            )}
+          </div>
+        </form>
+        <footer>
+          <ShieldCheck size={16} /> 文档在本地处理 <span>v{version}</span>
+        </footer>
+      </section>
+    </main>
+  )
+}
+
+function LoginHistory() {
+  const [logs, setLogs] = useState<LoginLog[]>()
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let active = true
+    window
+      .desktop!.library('logs')
+      .then((result) => {
+        if (!active) return
+        if (result.logs) setLogs(result.logs)
+        else setError(result.error || failure)
+      })
+      .catch(() => {
+        if (active) setError(failure)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+  if (!logs?.length) return <p>{error || (logs ? '暂无登录记录' : '正在读取登录记录…')}</p>
+  const date = (ms: number) => new Date(ms).toLocaleString('zh-CN', { hour12: false })
+  const reasons = { logout: '已退出', expired: '已过期', password_changed: '改密失效' }
+  return (
+    <div className="loginHistory">
+      <p>最近 100 条记录 · 本机运行的后台通常显示 127.0.0.1</p>
+      <table>
+        <thead>
+          <tr>
+            <th>登录时间</th>
+            <th>来源 IP</th>
+            <th>状态</th>
+            <th>会话结束时间</th>
+          </tr>
+        </thead>
+        <tbody>
+          {logs.map((row, i) => (
+            <tr key={i}>
+              <td>{date(row.loginTime)}</td>
+              <td>{row.ip}</td>
+              <td className={row.status}>
+                {row.status === 'failed'
+                  ? '失败'
+                  : row.endReason
+                    ? reasons[row.endReason]
+                    : row.source === 'register'
+                      ? '注册登录'
+                      : '成功'}
+              </td>
+              <td>{row.logoutTime ? date(row.logoutTime) : '—'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+export function Profile({
+  user,
+  setUser,
+  version,
+  about,
+  notice,
+}: {
+  user: User
+  setUser: (u: User | null, warning?: string) => void
+  version: string
+  about: () => void
+  notice: (s: string) => void
+}) {
+  const [section, change] = useState(0)
+  const password = section === 1
+  const [color, choose] = useState(user.color)
+  const [error, warn] = useState('')
+  const [busy, pending] = useState(false)
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const form = e.currentTarget
+    const data = Object.fromEntries(new FormData(form))
+    if (password && data.password !== data.repeat) return warn('两次输入的密码不一致')
+    const input = password
+      ? { oldPassword: data.oldPassword, password: data.password }
+      : {
+          color,
+          name: String(data.name).trim(),
+          email: String(data.email).trim(),
+          phone: String(data.phone).trim(),
+        }
+    pending(true)
+    warn('')
+    try {
+      const result = await window.desktop!.account(password ? 'password' : 'profile', input)
+      if (result.expired) return setUser(null)
+      if (!result.user) return warn(result.error || failure)
+      setUser(result.user)
+      if (password) form.reset()
+      notice(password ? '密码已更新' : '个人资料已保存')
+    } catch {
+      warn(failure)
+    } finally {
+      pending(false)
+    }
+  }
+  async function logout() {
+    pending(true)
+    try {
+      const result = await window.desktop!.account('logout')
+      if (result.error) return warn(result.error)
+      setUser(null, result.localOnly ? '本机已退出，服务端未确认退出时间。' : undefined)
+    } catch {
+      warn(failure)
+    } finally {
+      pending(false)
+    }
+  }
+  return (
+    <section className="profilePage">
+      <aside>
+        <Avatar user={user} />
+        <h2>{user.name}</h2>
+        <p>@{user.username}</p>
+        <button className="versionLink" onClick={about}>
+          纸屿 PDF　v{version} <ChevronRight size={15} />
+        </button>
+        <button className="secondary" onClick={logout} disabled={busy}>
+          <LogOut size={16} />
+          退出登录
+        </button>
+      </aside>
+      <div className="profileDetails">
+        <nav>
+          {['个人资料', '修改密码', '登录记录'].map((title, i) => (
+            <button
+              key={title}
+              disabled={busy}
+              className={section === i ? 'chosen' : ''}
+              onClick={() => {
+                change(i)
+                warn('')
+                choose(user.color)
+              }}
+            >
+              {title}
+            </button>
+          ))}
+        </nav>
+        {section === 2 ? (
+          <LoginHistory />
+        ) : (
+          <form className="accountForm" key={String(password)} onSubmit={submit}>
+            {password ? (
+              <>
+                <Password id="oldPassword" label="当前密码" />
+                <Password id="password" label="新密码" fresh />
+                <Password id="repeat" label="确认新密码" fresh />
+              </>
+            ) : (
+              <>
+                <div className="accountField">
+                  <span>头像颜色</span>
+                  <div className="avatarColors">
+                    {colors.map((c, i) => (
+                      <button
+                        type="button"
+                        key={c}
+                        style={{ background: c }}
+                        aria-pressed={color === i}
+                        aria-label={['蓝色', '紫色', '绿色', '橙色', '粉色'][i]}
+                        onClick={() => choose(i)}
+                      >
+                        {color === i && <Check size={16} />}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <label className="accountField">
+                  昵称
+                  <input name="name" required defaultValue={user.name} maxLength={32} />
+                </label>
+                <label className="accountField">
+                  邮箱
+                  <input
+                    name="email"
+                    type="email"
+                    defaultValue={user.email}
+                    placeholder="选填"
+                    maxLength={128}
+                  />
+                </label>
+                <label className="accountField">
+                  联系电话
+                  <input
+                    name="phone"
+                    type="tel"
+                    defaultValue={user.phone}
+                    placeholder="选填"
+                    maxLength={25}
+                  />
+                </label>
+              </>
+            )}
+            <div className="accountError" role="alert">
+              {error}
+            </div>
+            <button className="primary" disabled={busy}>
+              {password ? '更新密码' : '保存资料'}
+            </button>
+          </form>
+        )}
+      </div>
+    </section>
+  )
+}
+
+export function useRelease(user: User | undefined, save: (patch: Partial<User>) => Promise<boolean>) {
+  const [info, setInfo] = useState<Release>()
+  const [checking, loading] = useState(false)
+  const [prompt, setPrompt] = useState(false)
+  const pending = useRef(false)
+  async function check(manual = false) {
+    if (!window.desktop || pending.current) return
+    pending.current = true
+    loading(true)
+    try {
+      const result = await window.desktop.checkUpdates()
+      setInfo(result)
+      if (!manual && result.available && result.version && user?.skippedVersion !== result.version) {
+        setPrompt(true)
+      } else setPrompt(false)
+    } catch {
+      setInfo({ error: '暂时无法检查更新' })
+    } finally {
+      loading(false)
+      pending.current = false
+    }
+  }
+  useEffect(() => {
+    void check()
+    const timer = window.setInterval(() => void check(), 6 * 3600000)
+    return () => clearInterval(timer)
+  }, [user?.id, user?.skippedVersion])
+  async function skip() {
+    if (!info?.version || !(await save({ skippedVersion: info.version }))) return false
+    setPrompt(false)
+    return true
+  }
+  return { info, checking, prompt, setPrompt, check, skip }
+}
+
+export function About({
+  release,
+  version,
+  close,
+}: {
+  release: ReturnType<typeof useRelease>
+  version: string
+  close: () => void
+}) {
+  const { info, checking, check, skip } = release
+  const [error, warn] = useState('')
+  async function open() {
+    if (!info?.version) return
+    try {
+      if (await window.desktop!.openRelease(info.version)) return
+    } catch {
+      /* 提示用户重试 */
+    }
+    warn('无法打开下载页，请重新检查更新')
+  }
+  return (
+    <Modal title={info?.available ? '发现新版本' : '关于与更新'} close={close}>
+      <div className="releaseInfo">
+        <img src="./logo.svg" alt="" />
+        <div>
+          <h2>纸屿 PDF</h2>
+          <span>当前版本 v{version}</span>
+        </div>
+      </div>
+      {info?.available ? (
+        <>
+          <h3>纸屿 PDF v{info.version}</h3>
+          <p className="releaseNotes">{info.notes || '有新版本可用。'}</p>
+          {error && <p role="alert">{error}</p>}
+          <div className="releaseActions">
+            <button
+              className="link"
+              onClick={async () => {
+                if (await skip()) close()
+              }}
+            >
+              跳过此版本
+            </button>
+            <button className="secondary" onClick={close}>
+              稍后提醒
+            </button>
+            {info.url && (
+              <button className="primary" onClick={open}>
+                前往下载 <ExternalLink />
+              </button>
+            )}
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="updateStatus">
+            <Monitor size={17} />
+            {checking ? '正在检查更新…' : info?.error || '已是最新版本'}
+          </p>
+          {info?.notes && <p className="releaseNotes">{info.notes}</p>}
+        </>
+      )}
+      <button
+        className="versionCheck"
+        disabled={checking}
+        onClick={() => {
+          warn('')
+          void check(true)
+        }}
+      >
+        {checking ? <RefreshCw className="spin" size={16} /> : <CircleArrowUp size={17} />}检查更新
+      </button>
+    </Modal>
+  )
+}

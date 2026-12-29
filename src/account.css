@@ -1,0 +1,325 @@
+.loginPage {
+  height: 100vh;
+  display: grid;
+  grid-template-columns: 53% 47%;
+  background: white;
+}
+.loginPage > header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  justify-content: space-between;
+  padding: 0 16px 0 34px;
+  -webkit-app-region: drag;
+}
+.loginPage .brand {
+  height: 82px;
+}
+.welcome {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(155deg, #f3f8ff, #daeaff 75%);
+  color: #172f59;
+  padding: 23vh 0 0 6vw;
+}
+.welcome::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: min(53vh, 33vw);
+  background: url('/sky.svg') no-repeat 96% bottom/auto 100%;
+  mask-image: linear-gradient(transparent, #000 10%);
+}
+.welcome h1 {
+  font-size: clamp(32px, 3.2vw, 55px);
+  letter-spacing: 1px;
+}
+.welcome p {
+  margin-top: 14px;
+  font-size: clamp(16px, 1.4vw, 22px);
+  color: #50709c;
+}
+.authPane {
+  display: grid;
+  position: relative;
+  place-items: center;
+  padding: 72px 36px 54px;
+}
+.authPane footer {
+  position: absolute;
+  bottom: 26px;
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 12px;
+  color: #72829b;
+}
+.authPane footer span {
+  padding-left: 12px;
+  margin-left: 6px;
+  border-left: 1px solid var(--line);
+}
+.accountForm {
+  width: 100%;
+  max-width: 390px;
+}
+.accountForm h2 {
+  font-size: 30px;
+  color: #142747;
+}
+.accountForm p {
+  margin: 10px 0 32px;
+}
+.accountField {
+  display: grid;
+  gap: 9px;
+  font-weight: 500;
+  margin-top: 20px;
+}
+.accountField input {
+  width: 100%;
+  font-weight: 400;
+  border-radius: 9px;
+  height: 46px;
+  padding: 0 14px;
+}
+.accountField input:focus {
+  border-color: #5989ff;
+  box-shadow: 0 0 0 3px #edf3ff;
+  outline: none;
+}
+.withIcon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  color: #7a8ca6;
+}
+.withIcon > svg,
+.withIcon button {
+  position: absolute;
+}
+.withIcon > svg {
+  left: 15px;
+  pointer-events: none;
+}
+.withIcon button {
+  right: 6px;
+  height: 34px;
+  width: 34px;
+}
+.withIcon input {
+  padding: 0 44px;
+  color: #182337;
+}
+.accountError {
+  min-height: 44px;
+  padding: 10px 0;
+  color: #c8333c;
+  font-size: 13px;
+}
+.authPane .primary {
+  width: 100%;
+  height: 46px;
+  gap: 12px;
+  font-size: 16px;
+  box-shadow: 0 5px 14px #2856bc22;
+}
+.swapAuth {
+  text-align: center;
+  margin-top: 24px;
+  color: #71819a;
+}
+.swapAuth .link {
+  margin-left: 4px;
+  font-size: 14px;
+}
+.accountLink {
+  gap: 9px;
+  font-weight: 500;
+  color: #405372;
+}
+.accountLink span:nth-child(2) {
+  max-width: 100px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  color: white;
+  font-weight: 600;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+.profilePage {
+  display: grid;
+  grid-template-columns: minmax(200px, 30%) 1fr;
+  align-items: start;
+  gap: 24px;
+  margin: 0 auto;
+  max-width: 1150px;
+  padding: 4px var(--pad) 45px;
+}
+.profilePage aside,
+.profileDetails {
+  border: 1px solid #dfe6f1;
+  box-shadow: 0 4px 16px #203c7508;
+  border-radius: 16px;
+}
+.profilePage aside {
+  padding: 54px 20px 26px;
+  text-align: center;
+  background: url('/sky.svg') no-repeat right top/auto 96px;
+  overflow-wrap: anywhere;
+}
+.profilePage .avatar {
+  width: 80px;
+  height: 80px;
+  border: 4px solid white;
+  margin-bottom: 12px;
+  font-size: 30px;
+}
+.profilePage aside p {
+  margin: 5px 0 24px;
+  font-size: 13px;
+}
+.versionLink {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: #576888;
+  padding: 20px 0;
+}
+.profilePage aside .secondary {
+  width: 100%;
+}
+.profileDetails {
+  padding: 0 32px 32px;
+  min-width: 0;
+}
+.loginHistory {
+  font-size: 13px;
+  overflow: auto;
+  font-variant-numeric: tabular-nums;
+}
+.loginHistory p {
+  color: #66748b;
+  margin: 20px 0 14px;
+}
+.loginHistory table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.loginHistory th {
+  background: #f6f8fc;
+  color: #54627a;
+  font-weight: 500;
+}
+.loginHistory td,
+.loginHistory th {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.loginHistory .success {
+  color: #13765b;
+  white-space: nowrap;
+}
+.loginHistory .failed {
+  color: #c93b40;
+}
+.profileDetails nav {
+  display: flex;
+  gap: 32px;
+  border-bottom: 1px solid var(--line);
+}
+.profileDetails nav button {
+  padding: 20px 0 16px;
+  color: #66748b;
+  border-bottom: 2px solid transparent;
+}
+.profileDetails nav .chosen {
+  color: var(--blue);
+  border-color: var(--blue);
+  font-weight: 600;
+}
+.profileDetails .accountForm {
+  max-width: 500px;
+}
+.avatarColors {
+  display: flex;
+  gap: 12px;
+}
+.avatarColors button {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: white;
+}
+.avatarColors [aria-pressed='true'] {
+  outline: 2px solid #c2d2f3;
+  outline-offset: 2px;
+}
+.sidebar .aboutButton {
+  gap: 9px;
+  padding-right: 8px;
+  font-size: 14px;
+}
+.aboutButton small {
+  font-size: 11px;
+  color: var(--blue);
+  margin-left: auto;
+}
+.releaseInfo,
+.releaseActions,
+.updateStatus {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.releaseInfo {
+  background: #f1f6ff;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.releaseInfo img {
+  width: 46px;
+}
+.releaseInfo span {
+  display: inline-block;
+  margin-top: 4px;
+  color: #526997;
+  font-size: 13px;
+}
+.releaseNotes {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.releaseActions .link {
+  margin-right: auto;
+}
+.versionCheck {
+  margin-top: 14px;
+  color: var(--blue);
+}
+@media (max-height: 740px) {
+  .accountField {
+    margin-top: 14px;
+  }
+  .accountForm p {
+    margin: 6px 0 18px;
+  }
+  .authPane footer {
+    bottom: 14px;
+  }
+  .loginPage .brand {
+    height: 65px;
+  }
+  .swapAuth {
+    margin-top: 16px;
+  }
+}

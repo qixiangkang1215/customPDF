@@ -1,0 +1,257 @@
+@font-face {
+  font-family: PaperSC;
+  src: url('@expo-google-fonts/noto-sans-sc/400Regular/NotoSansSC_400Regular.ttf') format('truetype');
+  font-weight: 400;
+}
+@font-face {
+  font-family: PaperSC;
+  src: url('@expo-google-fonts/noto-sans-sc/700Bold/NotoSansSC_700Bold.ttf') format('truetype');
+  font-weight: 700;
+}
+.editHeading {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.editHeading h2 {
+  margin: 0;
+}
+.editHeading span {
+  font-size: 12px;
+  color: #3260d1;
+  background: #eff5ff;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.workspace .modes button {
+  gap: 7px;
+  min-height: 64px;
+  font-size: 13px;
+  color: #3c4a63;
+}
+.workspace .modes button.active {
+  color: #285ed9;
+  border-color: #aac6ff;
+  background: #eef4ff;
+}
+.workspace .modes button svg {
+  height: 19px;
+  width: 19px;
+}
+.toolHint {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #526b91;
+  background: #f5f8fe;
+  padding: 12px 11px;
+  border-radius: 9px;
+  display: flex;
+  gap: 7px;
+  align-items: start;
+}
+.toolHint svg {
+  margin-top: 3px;
+  color: #3872ef;
+}
+.brushPanel {
+  padding: 5px 4px 14px;
+  font-size: 12px;
+}
+.swatches,
+.brushPanel label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.swatches button {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+.swatches input[type='color'] {
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  cursor: pointer;
+}
+.swatches .picked {
+  outline: 2px solid #a9b9d4;
+  outline-offset: 2px;
+}
+.brushPanel label {
+  margin-top: 6px;
+  gap: 10px;
+  white-space: nowrap;
+}
+.brushPanel input[type='range'] {
+  accent-color: var(--blue);
+  padding: 0;
+}
+.editorLayer,
+.preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+.editorLayer:not(.edit):not(.text) {
+  touch-action: none;
+}
+.editorLayer.edit {
+  cursor: default;
+}
+.editorLayer.text {
+  cursor: text;
+}
+.editorLayer .hit {
+  position: absolute;
+  cursor: text;
+  touch-action: none;
+  border-radius: 2px;
+  outline: 1px solid transparent;
+  transition: background 0.1s;
+}
+.hit .selectedText {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #3374ff50;
+  pointer-events: none;
+}
+.editorLayer:has(.selectedText) .hit:hover {
+  background: transparent;
+  outline: 0;
+}
+.editorLayer .hit:hover,
+.editorLayer .hit:focus-visible {
+  background: #3776f516;
+  outline: 1px dashed #4480ed;
+}
+.preview {
+  pointer-events: none;
+}
+.flowPreview {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+}
+.flowPreview canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.pageInput,
+.pageInput:focus-visible {
+  font-family: PaperSC, 'Microsoft YaHei', sans-serif;
+  position: absolute;
+  border: none;
+  padding: 0;
+  outline: 1.6px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 0;
+  field-sizing: content;
+  resize: none;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-break: strict;
+  font-kerning: none;
+  scrollbar-width: thin;
+  scrollbar-color: #b4c7ef transparent;
+  -webkit-app-region: no-drag;
+  z-index: 1;
+  user-select: text;
+  font-variant-ligatures: none;
+}
+.textBar {
+  position: absolute;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 6px;
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid #dae2f2;
+  box-shadow: 0 4px 20px #162d5933;
+  z-index: 2;
+  cursor: auto;
+}
+.textBar button {
+  border-radius: 6px;
+  width: 28px;
+  height: 28px;
+  color: #324159;
+}
+.textBar .pageCount {
+  white-space: nowrap;
+  color: #245cdb;
+  background: #edf3ff;
+  padding: 5px 8px;
+  font-size: 12px;
+  border-radius: 5px;
+}
+.textBar button:hover,
+.textBar .selected {
+  background: #eaf1ff;
+  color: var(--blue);
+}
+.textBar button.accept {
+  color: white;
+  background: var(--blue);
+}
+.textBar button.danger {
+  color: #da4242;
+}
+.textBar svg {
+  width: 16px;
+  height: 16px;
+}
+.textBar input {
+  height: 28px;
+  width: 59px;
+  border-radius: 5px;
+  padding: 3px;
+  font-size: 13px;
+}
+.textBar input[type='color'] {
+  width: 28px;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+}
+.textBar i {
+  height: 18px;
+  border-left: 1px solid #e2e7f0;
+  margin: 0 2px;
+}
+.textBar .grip {
+  cursor: move;
+  touch-action: none;
+}
+.textBar .spacingControl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 3px;
+  font-size: 12px;
+  color: #455269;
+  white-space: nowrap;
+}
+@media (max-height: 770px) {
+  .editHeading {
+    margin-bottom: 12px;
+  }
+  .workspace .modes button {
+    min-height: 52px;
+    padding: 6px 0;
+  }
+  .toolHint {
+    padding: 8px;
+  }
+  .properties h3 {
+    margin-top: 12px;
+  }
+}

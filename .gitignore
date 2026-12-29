@@ -1,0 +1,49 @@
+# Dependencies and build output
+node_modules/
+.npm/
+dist/
+.vite/
+.vite-temp/
+/vite.config.ts.timestamp-*.mjs
+*.tsbuildinfo
+
+# Windows portable builds and distribution archives
+release/
+/release.zip
+/release.7z
+/纸屿 PDF*.zip
+/纸屿 PDF*.7z
+
+# Runtime and test output
+tmp/
+server/logs/
+*.log
+*.dmp
+coverage/
+test-results/
+playwright-report/
+
+# Local API configuration and credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+api.env
+server/.private/
+/server/database.json
+*.pem
+*.key
+*.pfx
+*.p12
+
+# MySQL backups (keep schema and migration scripts)
+/database/backups/
+/database/*.sql.gz
+/database/*.dump
+/database/*.bak
+/database/zhiyu_pdf.sql
+
+# OS metadata
+.DS_Store
+Thumbs.db
+Desktop.ini

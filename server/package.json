@@ -1,0 +1,15 @@
+{
+  "name": "zhiyu-pdf-api",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node index.mjs",
+    "test": "node test.mjs"
+  },
+  "dependencies": {
+    "mysql2": "^3.27.0"
+  }
+}
