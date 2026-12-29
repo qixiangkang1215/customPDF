@@ -5,13 +5,16 @@ import { transaction } from './db.mjs'
 import { errorCode, log } from './logger.mjs'
 import { fileAction, filePaths, clearHistory } from './files.mjs'
 import { draftAction, upload } from './drafts.mjs'
+import { accountDelay, clientIP, policy, rateLimits } from './limits.mjs'
+import { readKey } from './draft-crypto.mjs'
 
 const derive = promisify(scrypt)
 const digest = (token) => createHash('sha256').update(token).digest('hex')
 class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, retryAfter) {
     super(message)
     this.status = status
+    this.retryAfter = retryAfter
   }
 }
 function requireValue(condition, message) {
@@ -96,7 +99,7 @@ async function session(db, id, login, previousKey) {
   }
   return { token, user: account }
 }
-async function signIn(pool, data, login) {
+async function signIn(pool, data, login, security) {
   const username = typeof data.username === 'string' ? data.username.trim() : ''
   requireValue(
     /^[\p{L}\p{N}_.-]{2,32}$/u.test(username),
@@ -104,6 +107,14 @@ async function signIn(pool, data, login) {
   )
   if (login.source === 'register') {
     const fields = profile({ ...data, name: data.name ?? username })
+    const [[{ total, retry }]] = await pool.execute(
+      `SELECT COUNT(*) AS total, 86400-TIMESTAMPDIFF(SECOND, MIN(login_at), NOW(3)) AS retry
+       FROM login_logs WHERE source='register' AND login_status='success'
+       AND ip_address=? AND login_at>NOW(3)-INTERVAL 1 DAY`,
+      [login.ip],
+    )
+    if (total >= security.registrations)
+      throw new ApiError(429, '此网络过去 24 小时注册数量已达上限，请稍后再试', Math.max(1, retry))
     const secret = await credentials(data.password)
     const id = randomUUID()
     return transaction(pool, async (db) => {
@@ -120,19 +131,31 @@ async function signIn(pool, data, login) {
       return session(db, id, login)
     })
   }
-  const [[row]] = await pool.execute(
-    'SELECT id,password_salt,password_hash,password_scheme,enabled FROM users WHERE username=?',
-    [username],
-  )
-  await verify(row, data.password)
-  return transaction(pool, async (db) => {
-    const [[valid]] = await db.execute(
-      'SELECT id FROM users WHERE id=? AND password_hash=? AND enabled=1 FOR UPDATE',
-      [row.id, row.password_hash],
+  password(data.password)
+  const result = await transaction(pool, async (db) => {
+    // Serialize attempts for the same account even across API processes.
+    const [[row]] = await db.execute(
+      'SELECT id,password_salt,password_hash,password_scheme,enabled FROM users WHERE username=? FOR UPDATE',
+      [username],
     )
-    if (!valid) throw new ApiError(403, '账号信息已变更，请重新登录')
+    const retry = await accountDelay(db, username)
+    if (retry) throw new ApiError(429, '连续登录失败，请稍后再试，最长等待 15 分钟', retry)
+    try {
+      await verify(row, data.password)
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 403) throw error
+      await db.execute(
+        `INSERT INTO login_logs (user_id,username,ip_address,login_status)
+         VALUES (?,?,?,'failed')`,
+        [row?.id ?? null, username, login.ip],
+      )
+      // Commit the failure before releasing the account lock.
+      return { failure: error }
+    }
     return session(db, row.id, login)
   })
+  if (result.failure) throw result.failure
+  return result
 }
 async function latest(pool) {
   const [[release]] =
@@ -143,14 +166,19 @@ async function latest(pool) {
   if (!release) throw new ApiError(404, '尚无已发布版本')
   return release
 }
-async function route(pool, action, body, auth, ip, params) {
+async function route(pool, action, body, auth, ip, params, security) {
   if (action === 'GET /health') {
     await pool.query('SELECT 1')
     return { ok: true }
   }
   if (action === 'GET /releases/latest') return latest(pool)
   if (action === 'POST /auth/register' || action === 'POST /auth/login')
-    return signIn(pool, body, { ip, source: action.endsWith('register') ? 'register' : 'login' })
+    return signIn(
+      pool,
+      body,
+      { ip, source: action.endsWith('register') ? 'register' : 'login' },
+      security,
+    )
   const token = /^Bearer ([a-f0-9]{64})$/.exec(auth)?.[1]
   if (!token) throw new ApiError(401, '请先登录')
   const key = digest(token)
@@ -199,7 +227,7 @@ async function route(pool, action, body, auth, ip, params) {
     }
     if (action.includes(' /files')) return fileAction(db, id, action, body, params, requireValue)
     if (action.includes(' /drafts'))
-      return draftAction(db, id, action, body, params, requireValue, ApiError)
+      return draftAction(db, id, action, body, params, requireValue, ApiError, security)
     if (action === 'PUT /me/profile') {
       await db.execute(
         'UPDATE user_profiles SET nickname=?,email=?,phone=?,avatar_color=? WHERE user_id=?',
@@ -292,10 +320,11 @@ export async function expireSessions(pool) {
   })
 }
 
-export function api(pool, write = log) {
-  const attempts = new Map()
+export function api(pool, write = log, security = { ...policy(), cipher: readKey() }) {
+  const limits = rateLimits()
+  const registering = new Set()
   const cleanup = setInterval(() => {
-    attempts.clear()
+    limits.cleanup()
     expireSessions(pool).catch((error) => write('ERROR', '清理过期会话失败 ' + errorCode(error)))
   }, 60000)
   cleanup.unref()
@@ -303,8 +332,8 @@ export function api(pool, write = log) {
   const server = createServer({ requestTimeout: 120000, headersTimeout: 10000 }, async (req, res) => {
     const start = performance.now()
     const path = req.url.split('?', 1)[0]
-    const ip = req.socket.remoteAddress || 'unknown'
-    let attemptedName
+    const ip = clientIP(req, security.trustProxy)
+    let reserved = false
     const port = req.socket.localPort
     let failure = ''
     function record() {
@@ -331,15 +360,21 @@ export function api(pool, write = log) {
         transfers++
         res.once('close', () => transfers--)
       }
-      const body = action === 'PUT /drafts' ? req : await json(req)
-      if (action === 'POST /auth/login') {
-        attemptedName =
-          typeof body.username === 'string' ? Array.from(body.username.trim()).slice(0, 32).join('') : ''
-      }
       if (['POST /auth/register', 'POST /auth/login', 'PUT /me/password'].includes(action)) {
-        const count = (attempts.get(ip) || 0) + 1
-        attempts.set(ip, count)
-        if (count > 30) throw new ApiError(429, '请求频繁，请一分钟后重试')
+        const register = action === 'POST /auth/register'
+        const retry = limits.consume(ip, register)
+        if (retry)
+          throw new ApiError(
+            429,
+            register ? '注册请求频繁，请稍后再试' : '请求频繁，请一分钟后重试',
+            retry,
+          )
+      }
+      const body = action === 'PUT /drafts' ? req : await json(req)
+      if (action === 'POST /auth/register') {
+        if (registering.has(ip)) throw new ApiError(429, '注册请求频繁，请稍后再试', 1)
+        registering.add(ip)
+        reserved = true
       }
       const result = await route(
         pool,
@@ -348,6 +383,7 @@ export function api(pool, write = log) {
         req.headers.authorization,
         ip,
         new URLSearchParams(req.url.slice(path.length)),
+        security,
       )
       if (action === 'GET /drafts/content') {
         const header = Buffer.from(JSON.stringify(result.header) + '\n')
@@ -357,23 +393,15 @@ export function api(pool, write = log) {
         res.end(result.data)
       } else res.end(JSON.stringify(result))
     } catch (e) {
-      if (attemptedName !== undefined) {
-        try {
-          await pool.execute(
-            `INSERT INTO login_logs (user_id,username,ip_address,login_status)
-             VALUES ((SELECT id FROM users WHERE username=?),?,?,'failed')`,
-            [attemptedName, attemptedName, ip],
-          )
-        } catch (error) {
-          write('ERROR', '登录失败记录写入异常 ' + errorCode(error))
-        }
-      }
+      if (e instanceof ApiError && e.retryAfter) res.setHeader('Retry-After', String(e.retryAfter))
       if (e.code === 'ER_DUP_ENTRY') e = new ApiError(409, '该账号已存在，请直接登录')
       if (!(e instanceof ApiError)) failure = ' ' + errorCode(e)
       res.statusCode = e instanceof ApiError ? e.status : 503
       res.end(
         JSON.stringify({ error: e instanceof ApiError ? e.message : '数据库暂时不可用，请稍后重试' }),
       )
+    } finally {
+      if (reserved) registering.delete(ip)
     }
   })
   server.once('close', () => clearInterval(cleanup))

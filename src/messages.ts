@@ -612,6 +612,26 @@ export const messages = {
   'PDF 超过 128 MiB': ['PDF 超過 128 MiB', 'PDF exceeds 128 MiB'],
   '编辑信息超过 2 MiB': ['編輯資訊超過 2 MiB', 'Edits exceed 2 MiB'],
   '草稿服务繁忙，请稍后重试': ['草稿服務忙碌中，請稍後再試', 'Draft service busy. Try again later.'],
+  '注册请求频繁，请稍后再试': [
+    '註冊請求頻繁，請稍後再試',
+    'Too many registration requests. Try again later.',
+  ],
+  '此网络过去 24 小时注册数量已达上限，请稍后再试': [
+    '此網路在過去 24 小時內的註冊數量已達上限，請稍後再試',
+    'This network reached its 24-hour registration limit. Try again later.',
+  ],
+  '连续登录失败，请稍后再试，最长等待 15 分钟': [
+    '連續登入失敗，請稍後再試，最長等候 15 分鐘',
+    'Too many failed sign-ins. Try again in up to 15 minutes.',
+  ],
+  '草稿解密或完整性校验失败，请联系管理员': [
+    '草稿解密或完整性驗證失敗，請聯絡管理員',
+    'Cannot verify or decrypt this draft. Contact your administrator.',
+  ],
+  '云草稿容量或数量已达上限，请清理草稿后重试': [
+    '雲端草稿容量或數量已達上限，請清理草稿後再試',
+    'Cloud draft limit reached. Remove unused drafts and try again.',
+  ],
   '登录页和设置支持切换简体中文、繁体中文和英语，并在本机记住选择。': [
     '登入頁和設定可切換簡體中文、繁體中文及英文，並在本機記住選擇。',
     'Switch between Simplified Chinese, Traditional Chinese and English at sign-in or in Settings. This device remembers your choice.',

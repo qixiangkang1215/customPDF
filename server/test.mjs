@@ -5,6 +5,9 @@ import { randomUUID, randomBytes, createHash } from 'node:crypto'
 import { api, expireSessions } from './api.mjs'
 import { openPool } from './db.mjs'
 import { readFileSync } from 'node:fs'
+import { draftCipher } from './draft-crypto.mjs'
+import { policy } from './limits.mjs'
+import { migrateDrafts } from './draft-admin.mjs'
 
 const pool = openPool()
 const db = await pool.getConnection()
@@ -21,7 +24,9 @@ const scoped = {
   }),
 }
 const logs = []
-const server = api(scoped, (level, line) => logs.push(level + ' ' + line))
+const security = { ...policy({}), trustProxy: true, cipher: draftCipher(randomBytes(32)) }
+const testIP = '2001:db8:1::' + randomBytes(2).readUInt16BE().toString(16) + ':1'
+const server = api(scoped, (level, line) => logs.push(level + ' ' + line), security)
 const username = 'qa_' + randomUUID().slice(0, 18)
 const password = randomUUID()
 async function request(method, route, expected, data, token) {
@@ -29,11 +34,13 @@ async function request(method, route, expected, data, token) {
     method,
     headers: {
       'Content-Type': Buffer.isBuffer(data) ? 'application/octet-stream' : 'application/json',
+      'X-Real-IP': testIP,
       ...(token ? { Authorization: 'Bearer ' + token } : {}),
     },
     body: Buffer.isBuffer(data) ? data : JSON.stringify(data),
   })
   assert.equal(response.status, expected, method + ' ' + route)
+  if (expected === 429) assert(Number(response.headers.get('retry-after')) > 0)
   if (response.headers.get('content-type') === 'application/octet-stream')
     return Buffer.from(await response.arrayBuffer())
   return response.json()
@@ -76,6 +83,9 @@ try {
   assert.equal((await files('?view=favorites&q=' + encodeURIComponent('_%资料.pdf')))[0].name, file.name)
   assert.equal((await files('?q=%25%25')).length, 0)
   const another = await request('POST', 'auth/register', 200, { username: username + '2', password })
+  security.registrations = 2
+  await request('POST', 'auth/register', 429, { username: username + '3', password })
+  security.registrations = 10
   const pdf = readFileSync(new URL('../public/sample1.pdf', import.meta.url))
   const draft = {
     ...file,
@@ -90,6 +100,43 @@ try {
   await request('PUT', 'drafts', 401, pack(draft))
   await request('PUT', 'drafts', 400, pack({ ...draft, page: 5 }), one.token)
   await request('PUT', 'drafts', 200, pack(draft), one.token)
+  const [[stored]] = await db.execute(
+    'SELECT pdf_data,editor_state FROM pdf_drafts WHERE user_id=? AND draft_id=?',
+    [one.user.id, draft.id],
+  )
+  assert(!stored.pdf_data.equals(pdf) && stored.pdf_data.length === pdf.length)
+  assert.equal(stored.editor_state.zoom, undefined)
+  assert.equal(stored.editor_state.format, 'aes-256-gcm-v1')
+  // Exercise the old on-disk format only on the uncommitted fixture.
+  await db.execute('UPDATE pdf_drafts SET editor_state=?,pdf_data=? WHERE user_id=? AND draft_id=?', [
+    JSON.stringify(draft.state),
+    pdf,
+    one.user.id,
+    draft.id,
+  ])
+  const fixture = {
+    execute: (sql, args) =>
+      sql.startsWith('SELECT user_id,draft_id FROM pdf_drafts')
+        ? db.execute('SELECT user_id,draft_id FROM pdf_drafts WHERE user_id=?', [one.user.id])
+        : db.execute(sql, args),
+  }
+  assert.deepEqual(await migrateDrafts(fixture, security.cipher, true), { verified: 1, converted: 1 })
+  assert.deepEqual(await migrateDrafts(fixture, security.cipher), { verified: 1, converted: 0 })
+  const secondDraft = { ...draft, id: randomUUID(), revision: randomUUID() }
+  security.maxDrafts = 1
+  await request('PUT', 'drafts', 413, pack(secondDraft), one.token)
+  security.maxDrafts = 100
+  security.quotaBytes = pdf.length * 2
+  await request('PUT', 'drafts', 413, pack(secondDraft), one.token)
+  security.quotaBytes = pdf.length
+  await request(
+    'PUT',
+    'drafts',
+    413,
+    pack({ ...draft, base: draft.revision, revision: randomUUID() }),
+    one.token,
+  )
+  security.quotaBytes = pdf.length + 1024
   await request('PUT', 'drafts', 200, pack(draft), one.token)
   assert.deepEqual((await request('GET', 'drafts', 200, undefined, another.token)).drafts, [])
   await request('GET', content, 404, undefined, another.token)
@@ -106,6 +153,7 @@ try {
   const split = saved.indexOf(10)
   assert.deepEqual(JSON.parse(saved.toString('utf8', 0, split)).state, draft.state)
   assert.ok(saved.subarray(split + 1).equals(pdf))
+  security.quotaBytes = policy({}).quotaBytes
   await request('DELETE', 'drafts', 200, { id: draft.id, revision: update.revision }, one.token)
   await request('GET', content, 404, undefined, two.token)
   console.log('Verified MySQL draft bytes, state, account isolation, revision checks and deletion')
@@ -165,7 +213,7 @@ try {
     ['password_changed', 'logout', null],
   )
   assert.ok(audit[0].logout_at && audit[1].logout_at && !audit[2].logout_at)
-  assert.ok(audit.every((a) => a.ip_address === '127.0.0.1' && a.session_hash === null))
+  assert.ok(audit.every((a) => a.ip_address === testIP && a.session_hash === null))
   const history = await request('GET', 'me/login-logs', 200, undefined, another.token)
   assert.equal(history.logs.length, 1)
   assert.equal(history.logs[0].username, username + '2')
@@ -187,6 +235,13 @@ try {
   assert.match(logs[0], /^INFO .*GET \/api\/v1\/health 200 [\d.]+ms$/)
   assert.match(logs[1], /^WARN .*GET <未知路径> 404 /)
   assert.match(logs.at(-1), /^WARN .*GET \/api\/v1\/me 401 /)
+  for (let i = 0; i < 5; i++)
+    await db.execute(
+      "INSERT INTO login_logs (user_id,username,ip_address,login_status) VALUES (?,?,?,'failed')",
+      [another.user.id, username + '2', testIP],
+    )
+  await request('POST', 'auth/login', 429, { username: username.toUpperCase() + '2', password })
+  console.log('Verified encrypted drafts, quota rollback, registration and account lockout')
   for (const secret of [
     username,
     password,

@@ -72,6 +72,7 @@ API 主机需要 Node.js 22.13 或更高版本和 npm。把下列文件从项目
 ```text
 index.mjs       api.mjs       db.mjs
 files.mjs       drafts.mjs    logger.mjs
+draft-crypto.mjs    draft-admin.mjs    limits.mjs
 package.json    package-lock.json
 ```
 
@@ -97,10 +98,16 @@ npm ci --omit=dev
 | `DB_PASSWORD` | 必填 | 由服务器注入，勿写入客户端或提交到仓库 |
 | `DB_CA_FILE` | 使用私有 CA 时填写 | API 主机可读的 MySQL CA 证书 PEM 文件绝对路径 |
 | `PORT` | 可选 | 独立后台端口，默认 `17327`，只监听 `127.0.0.1` |
+| `DRAFT_KEY_FILE` | 生产环境指定 | 32 字节二进制密钥的绝对路径。当前服务器为 `/etc/zhiyu-api-keys/draft.key` |
+| `TRUST_LOCAL_PROXY` | 可选 | 默认关闭。本机 Nginx 覆盖 X-Real-IP 后才能设置为 1 |
+| `DRAFT_QUOTA_MIB`、`DRAFT_MAX_COUNT` | 可选 | 每账号草稿容量和数量，默认 1024 MiB 和 100 份 |
+| `REGISTRATIONS_PER_DAY` | 可选 | 每个 IP 在滚动 24 小时内成功注册的上限，默认 3 个 |
 
 **迁移当前数据库连接时要注意证书**。环境变量方式会校验 MySQL 证书链和主机名。现有开发机配置使用的自动签发证书不含服务器 IP。请为数据库配置与 `DB_HOST` 匹配的证书和可信 CA。单独提供 CA 文件无法解决主机名不匹配。
 
 ### 4. 启动服务
+
+启动前在服务端完成[密钥与草稿迁移](server/README.md#密钥与草稿迁移)，并在服务环境文件中加入同一路径的 `DRAFT_KEY_FILE`。用旧库升级时先停止所有写入，备份并验证可恢复后再迁移。请勿在同一数据库混用新旧 API。
 
 下面提供两种主机示例，按服务器类型选择一种。
 
@@ -201,6 +208,7 @@ server {
         proxy_pass http://127.0.0.1:17327;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header Authorization $http_authorization;
         proxy_read_timeout 120s;
         proxy_send_timeout 120s;
@@ -215,7 +223,7 @@ sudo nginx -t && sudo systemctl reload nginx
 curl -fsS https://api.example.org/api/v1/health
 ```
 
-在另一台 Windows 电脑上也执行 `(Invoke-RestMethod 'https://api.example.org/api/v1/health').ok`，结果为 `True` 后再配置客户端。后台按直接连接来源记录 IP，代理后的登录记录可能显示代理地址，并共享每分钟 30 次登录、注册、改密请求的限额。
+在另一台 Windows 电脑上也执行 `(Invoke-RestMethod 'https://api.example.org/api/v1/health').ok`，结果为 `True` 后再配置客户端。确认 Nginx 使用上面的配置覆盖客户端传入的 X-Real-IP 后，在 API 环境文件设置 `TRUST_LOCAL_PROXY=1` 并重启 API。未开启时，同一代理后的请求共享限额。详见[注册与登录限制](server/README.md#注册与登录限制)。
 
 ### 当前部署的检查与续期
 

@@ -3,7 +3,7 @@ import { checkFile, validId } from './files.mjs'
 const maxPdf = 128 * 1024 * 1024
 const maxHeader = 2 * 1024 * 1024
 const uuid = (v) => validId(v) && v.length === 36
-const fields = `draft_id AS id, revision, file_name AS name, page_count AS pages,
+export const fields = `draft_id AS id, revision, file_name AS name, page_count AS pages,
   current_page AS page, size_bytes AS bytes, UNIX_TIMESTAMP(saved_at)*1000 AS time`
 
 // A single UTF-8 JSON line followed by the original bytes, without base64 expansion.
@@ -28,7 +28,7 @@ export async function upload(req, ApiError) {
   throw new ApiError(400, '无效的草稿信息')
 }
 
-export async function draftAction(db, user, action, body, params, check, ApiError) {
+export async function draftAction(db, user, action, body, params, check, ApiError, security) {
   if (action === 'GET /drafts') {
     const [rows] = await db.execute(
       `SELECT ${fields} FROM pdf_drafts WHERE user_id=? ORDER BY saved_at DESC,draft_id`,
@@ -46,8 +46,24 @@ export async function draftAction(db, user, action, body, params, check, ApiErro
       key,
     )
     if (!row) throw new ApiError(404, '草稿不存在，请刷新草稿箱')
-    const { data, state, ...info } = row
-    return { data, header: { ...info, time: Number(info.time), state } }
+    try {
+      const { data, state } = security.cipher.open(user, row)
+      return {
+        data,
+        header: {
+          id: row.id,
+          revision: row.revision,
+          name: row.name,
+          pages: row.pages,
+          page: row.page,
+          bytes: row.bytes,
+          time: Number(row.time),
+          state,
+        },
+      }
+    } catch {
+      throw new ApiError(503, '草稿解密或完整性校验失败，请联系管理员')
+    }
   }
   check(action === 'PUT /drafts' || action === 'DELETE /drafts', '不支持的草稿操作')
   const { revision, base, state, name, pages, page, bytes, data } = body
@@ -91,7 +107,17 @@ export async function draftAction(db, user, action, body, params, check, ApiErro
   if (current?.revision === revision) return { ok: true }
   if ((current ? current.revision : undefined) !== base)
     throw new ApiError(409, '其他设备已更改或删除草稿')
-  const values = [revision, name, pages, page, bytes, JSON.stringify(state), data]
+  // route() holds the user's row lock until commit. Exclude the old copy so
+  // retries and replacements never charge for two copies of one draft.
+  const [[usage]] = await db.execute(
+    `SELECT COUNT(*) AS total, COALESCE(SUM(size_bytes + JSON_STORAGE_SIZE(editor_state)),0) AS used
+     FROM pdf_drafts WHERE user_id=? AND draft_id<>?`,
+    key,
+  )
+  if (usage.total >= security.maxDrafts || Number(usage.used) + bytes > security.quotaBytes)
+    throw new ApiError(413, '云草稿容量或数量已达上限，请清理草稿后重试')
+  const encrypted = security.cipher.seal(user, body)
+  const values = [revision, name, pages, page, bytes, JSON.stringify(encrypted.state), encrypted.data]
   if (current) {
     await db.execute(
       `UPDATE pdf_drafts SET revision=?,file_name=?,page_count=?,current_page=?,size_bytes=?,
@@ -105,5 +131,11 @@ export async function draftAction(db, user, action, body, params, check, ApiErro
       [...key, ...values],
     )
   }
+  const [[saved]] = await db.execute(
+    'SELECT JSON_STORAGE_SIZE(editor_state) AS extra FROM pdf_drafts WHERE user_id=? AND draft_id=?',
+    key,
+  )
+  if (Number(usage.used) + bytes + Number(saved.extra) > security.quotaBytes)
+    throw new ApiError(413, '云草稿容量或数量已达上限，请清理草稿后重试')
   return { ok: true }
 }
