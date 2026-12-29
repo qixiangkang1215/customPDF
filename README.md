@@ -4,9 +4,9 @@
 
 ## 下载 Windows 便携版
 
-**[下载纸屿 PDF 1.0.0 · Windows x64 ZIP](https://github.com/qixiangkang1215/customPDF/blob/main/release/%E7%BA%B8%E5%B1%BF%20PDF-1.0.0-win-x64.zip?raw=true)**
+**[下载纸屿 PDF 1.0.0 · Windows x64 便携版（7z，约 116 MiB）](https://github.com/qixiangkang1215/customPDF/blob/main/release/%E7%BA%B8%E5%B1%BF%20PDF-1.0.0-win-x64.7z?raw=true)**
 
-登录有仓库访问权限的 GitHub 账号后下载。若浏览器打开了文件预览，点击 **Download raw file**。完整解压 ZIP，进入「纸屿 PDF」文件夹，双击 `纸屿 PDF.exe`，联网登录或创建账号即可使用。请保留 EXE 旁的配置文件和其他目录。无需安装 Node.js、Git 或 MySQL。
+登录有仓库访问权限的 GitHub 账号后下载。若浏览器打开了文件预览，点击 **Download raw file**。用支持 7z 的解压工具将压缩包完整解压到新目录，进入「纸屿 PDF」文件夹，双击 `纸屿 PDF.exe`，联网登录或创建账号即可使用。请保留 EXE 旁的配置文件和其他目录。无需安装 Node.js、Git 或 MySQL。
 
 仓库首页的 **Code → Download ZIP** 是源码包。使用 Git 克隆时请安装 Git LFS，如未获取完整的便携版压缩包，可执行 `git lfs pull`。
 
@@ -70,7 +70,7 @@ npm.cmd start
 
 ## 直接使用
 
-下载版的 `api.json` 已指向线上后台。自行构建时使用项目根目录的 `api.json`，默认留空以便在开发机按需启动本地 API。需要连接自建服务时，修改 EXE 旁的 `api.json` 并重启。移动时请复制整个「纸屿 PDF」文件夹。构建产物未做代码签名。
+下载版的 `api.json` 已指向线上后台。项目根目录的 `api.json` 中，`baseUrl` 供源码运行使用，默认留空以便在开发机按需启动本地 API；`releaseBaseUrl` 指定便携版打包时写入的 HTTPS 地址。需要连接自建服务时，修改 EXE 旁的 `api.json` 并重启。移动时请复制整个「纸屿 PDF」文件夹。构建产物未做代码签名。
 
 同一 Windows 用户下重复启动程序会唤起已有窗口，已最小化的窗口会自动还原。首次使用点击「创建账号」，设置账号及至少 8 位的密码。使用旧版本机账号时，请先选择「迁移本机账号」，用原密码确认。迁移会在服务器创建同名账号并保存个人资料，原账号文件保持不变。如服务器已有同名账号，迁移会停止，不会覆盖已有数据。
 
@@ -152,7 +152,8 @@ VALUES ('1.1.0', '在此填写更新说明', '', NULL);
 | `npm run build` | 类型检查、构建前端、复制 PDF 字体和解码资源到 dist |
 | `npm run api` | 以独立进程启动本机 API，默认监听 127.0.0.1 的 17327 端口 |
 | `npm test` | 构建并在真实 Electron 窗口中通过 Playwright 验证导入、六个工具和异常路径 |
-| `npm run package` | 生成 Windows 便携目录，需先退出旧版程序 |
+| `npm run package` | 生成 Windows x64 便携目录和三语言 7z 压缩包，需先退出旧版程序 |
+| `npm run test:package` | 解压当前版本的 7z，核对语言、版本和 API 地址，再用模拟服务运行桌面和草稿测试 |
 
 测试以目录 `tmp/test-*` 隔离用户数据，用测试目录代替另存为对话框的目标。可将环境变量 `TEST_EXE` 指向便携版完整路径，再运行 `node tests/smoke.mjs` 测试打包结果。
 

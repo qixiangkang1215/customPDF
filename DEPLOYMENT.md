@@ -16,7 +16,7 @@ Windows 客户端 → HTTPS 域名 /api/v1 → 服务器反向代理 → Node.js
 
 | 用途 | 后台 | 前台 | 查看请求 |
 | --- | --- | --- | --- |
-| 直接使用现成程序 | 客户端按需启动，随机端口 | 双击 `release\纸屿 PDF\纸屿 PDF.exe` | 双击 `watch-api.cmd` |
+| 直接使用现成程序 | 默认连接线上 API | 完整解压 7z 后双击 `纸屿 PDF.exe` | 服务器上的 API 日志 |
 | 本机源码调试 | 根目录执行 `npm.cmd run api` | 新终端指定下方地址后执行 `npm.cmd start` | 后台终端或 `watch-api.cmd` |
 | 连接已部署的远程 API | 由服务器运行 | 配置 HTTPS 地址后启动客户端 | 服务器上的 API 日志 |
 
@@ -233,11 +233,12 @@ curl -fsS https://43.143.210.132/api/v1/health
 
 ## 打包和分发前台
 
-1. 在 Windows 构建电脑上退出旧版客户端。备份需要保留的便携版配置。将**项目根目录**的 `api.json` 改为下例，替换成通过健康检查的真实地址。
+1. 在 Windows x64 构建电脑上退出旧版客户端。打包使用系统自带的 `tar.exe`，需要支持 7zip 格式和 LZMA2 压缩。检查**项目根目录**的 `api.json`，使用自建后台时将 `releaseBaseUrl` 改为通过健康检查的 HTTPS 地址。`baseUrl` 仅供源码运行使用。
 
    ```json
    {
-     "baseUrl": "https://api.example.org/api/v1"
+     "baseUrl": "",
+     "releaseBaseUrl": "https://api.example.org/api/v1"
    }
    ```
 
@@ -248,12 +249,13 @@ curl -fsS https://43.143.210.132/api/v1/health
    npm.cmd ci
    npm.cmd run package
    Get-Content -LiteralPath '.\release\纸屿 PDF\api.json' -Encoding UTF8
+   npm.cmd run test:package
    ```
 
-3. 打包脚本会构建 `dist`，并将根目录的 `api.json` 复制到 EXE 旁，覆盖上次打包目录中的同名文件。若仅调整已有客户端的服务器地址，直接改 EXE 旁的 `api.json` 并重启即可，无需重新打包。
-4. 压缩并分发 `release\纸屿 PDF\` **整个文件夹**，保留 `resources`、`locales`、DLL 和 `api.json`。用户完整解压后双击 `纸屿 PDF.exe`。目标电脑使用远程 API 时无需安装 Node.js 或 MySQL。当前打包产物未做代码签名。
+3. 脚本在独立临时目录中组装程序，只保留 Electron 的简体中文、繁体中文和美式英语语言包。EXE 旁的 `api.json` 会将 `releaseBaseUrl` 的值写入 `baseUrl`。压缩包回读成功后，脚本会更新 `release\纸屿 PDF\` 和对应版本的 7z 文件。旧便携目录备份在控制台显示的 `tmp\package-*\previous` 下，确认无需保留后可清理。
+4. 分发 `release/纸屿 PDF-<版本>-win-x64.7z`。用户完整解压到新目录后双击 `纸屿 PDF.exe`。目标电脑使用远程 API 时无需安装 Node.js 或 MySQL。当前打包产物未做代码签名。
 
-发布到仓库时，仅提交 `release/纸屿 PDF-<版本>-win-x64.zip`，同步更新 README 下载链接。安装 Git LFS 后在仓库执行 `git lfs install --local`，提交前用 `git lfs ls-files` 核对 ZIP 已纳入 LFS。普通源码克隆不包含解压后的程序目录。
+发布到仓库时，仅将 `release` 下的新版 7z 文件纳入版本控制，同步更新 README 下载链接。安装 Git LFS 后在仓库执行 `git lfs install --local`，提交前用 `git lfs ls-files` 核对 7z 已纳入 LFS。普通源码克隆不包含解压后的程序目录。
 
 桌面客户端通过 Electron 加载本地资源。`npm.cmd run dev` 仅用于预览网页界面，`npm.cmd run build` 只构建前端资源。发布 Windows 客户端请使用 `npm.cmd run package`。
 

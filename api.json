@@ -1,3 +1,4 @@
 {
-  "baseUrl": ""
+  "baseUrl": "",
+  "releaseBaseUrl": "https://43.143.210.132/api/v1"
 }
