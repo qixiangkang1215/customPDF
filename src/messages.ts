@@ -644,4 +644,24 @@ export const messages = {
     '每次打包自動遞增版本號，保留歷史版本和升級記錄。',
     'Each new build increments the version and keeps earlier releases and notes.',
   ],
+  '云草稿中的 PDF 和编辑内容已加密存储，本机缓存不变。': [
+    '雲端草稿中的 PDF 和編輯內容已加密儲存，本機快取不變。',
+    'Cloud drafts now encrypt PDFs and edits at rest. Local caching is unchanged.',
+  ],
+  '保留开放注册，每个 IP 每小时最多请求 10 次，24 小时内最多注册 3 个账号。': [
+    '保留開放註冊，每個 IP 每小時最多請求 10 次，24 小時內最多註冊 3 個帳號。',
+    'Registration remains open. Each IP can make 10 requests per hour and create 3 accounts in 24 hours.',
+  ],
+  '每个账号可保存最多 100 份云草稿，总容量为 1 GiB。': [
+    '每個帳號可儲存最多 100 份雲端草稿，總容量為 1 GiB。',
+    'Each account can store up to 100 cloud drafts totaling 1 GiB.',
+  ],
+  '同一账号在 15 分钟内连续登录失败 5 次，将暂停登录 15 分钟。': [
+    '同一帳號在 15 分鐘內連續登入失敗 5 次，將暫停登入 15 分鐘。',
+    'Five consecutive failed sign-ins within 15 minutes pause sign-in for that account for 15 minutes.',
+  ],
+  '新增简体中文、繁体中文和英语的安全及容量提示。': [
+    '新增簡體中文、繁體中文和英文的安全及容量提示。',
+    'Security and storage messages are available in Simplified Chinese, Traditional Chinese and English.',
+  ],
 } as const

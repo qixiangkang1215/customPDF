@@ -4,7 +4,9 @@
 
 ## 下载 Windows 便携版
 
-**[下载纸屿 PDF 1.0.1 · Windows x64 便携版（7z，约 116 MiB）](https://github.com/qixiangkang1215/customPDF/blob/main/release/%E7%BA%B8%E5%B1%BF%20PDF-1.0.1-win-x64.7z?raw=true)**
+[查看本次升级内容和历史版本记录](CHANGELOG.md)
+
+**[下载纸屿 PDF 1.0.2 · Windows x64 便携版（7z，约 116 MiB）](https://github.com/qixiangkang1215/customPDF/blob/main/release/%E7%BA%B8%E5%B1%BF%20PDF-1.0.2-win-x64.7z?raw=true)**
 
 登录有仓库访问权限的 GitHub 账号后下载。若浏览器打开了文件预览，点击 **Download raw file**。用支持 7z 的解压工具将压缩包完整解压到新目录，进入「纸屿 PDF」文件夹，双击 `纸屿 PDF.exe`，联网登录或创建账号即可使用。请保留 EXE 旁的配置文件和其他目录。无需安装 Node.js、Git 或 MySQL。
 

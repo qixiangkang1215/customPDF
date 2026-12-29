@@ -2,7 +2,7 @@
   "name": "cutom-pdf",
   "productName": "纸屿 PDF",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "engines": {
     "node": ">=22.13.0"
   },
@@ -15,7 +15,8 @@
     "start": "npm run build && electron .",
     "test": "node --test tests/release.mjs && npm run build && node tests/smoke.mjs && node tests/drafts.mjs",
     "test:package": "node tests/portable.mjs",
-    "package": "npm run build && node scripts/package.mjs"
+    "prepackage": "npm run build",
+    "package": "node scripts/package.mjs"
   },
   "dependencies": {
     "@embedpdf/pdfium": "^2.15.1",
