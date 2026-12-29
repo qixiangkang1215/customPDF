@@ -34,7 +34,14 @@ import {
   ToolIcon,
 } from './ui'
 import { type Doc, type Bytes, parse, size, errorText } from './pdf'
-import { listDrafts, readDraft, removeDraft, type DraftInfo, type DraftState } from './drafts'
+import {
+  listDrafts,
+  readDraft,
+  removeDraft,
+  type DraftInfo,
+  type DraftRef,
+  type DraftState,
+} from './drafts'
 import './style.css'
 import './workspace.css'
 const Workspace = lazy(() => import('./Workspace'))
@@ -164,12 +171,15 @@ function App({
       loading(false)
     }
   }
+  async function removeCopy(info: DraftRef) {
+    await removeDraft(owner, info)
+    setDrafts((old) => old.filter((d) => d.id !== info.id))
+  }
   async function deleteCopy(info: DraftInfo) {
     if (busy) return
     loading(true)
     try {
-      await removeDraft(owner, info)
-      setDrafts((old) => old.filter((d) => d.id !== info.id))
+      await removeCopy(info)
       notice('已删除草稿')
     } catch (error) {
       notice('未能删除草稿，' + errorText(error))
@@ -467,6 +477,7 @@ function App({
             {...session}
             owner={owner}
             onStaged={(info) => setDrafts((old) => [info, ...old.filter((d) => d.id !== info.id)])}
+            onRemoveDraft={removeCopy}
             onEdit={edited}
             notice={notice}
             add={(task, fn) => {

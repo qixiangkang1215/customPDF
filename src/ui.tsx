@@ -1,5 +1,6 @@
 import { FileSearch, FilePenLine, Columns2, Repeat2, Combine, Scissors, X, FileText } from 'lucide-react'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { Bytes } from './pdf'
 import type { AccountResult, Release } from './Account'
 import type { DraftResult } from './drafts'
@@ -95,14 +96,77 @@ export const tools = [
   { id: 'split', label: '拆分 PDF', icon: Scissors, color: '#f0526c', desc: '提取指定页面或逐页拆分' },
 ] as const
 export type Mode = (typeof tools)[number]['id']
-export function Controls() {
+export function ExitDialog({
+  logout = false,
+  cancel,
+  confirm,
+}: {
+  logout?: boolean
+  cancel: () => void
+  confirm: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const element = dialog.current!
+    element.showModal()
+    return () => element.close()
+  }, [])
+  return createPortal(
+    <dialog
+      ref={dialog}
+      className="modal exitDialog"
+      aria-labelledby="exitTitle"
+      aria-describedby="exitMessage"
+      onCancel={cancel}
+      onKeyDown={(e) => e.stopPropagation()}
+    >
+      <h2 id="exitTitle">{logout ? '退出当前账号？' : '退出纸屿 PDF？'}</h2>
+      <p id="exitMessage">
+        {logout
+          ? '退出后将返回登录页面，已暂存的草稿会保留。'
+          : '将关闭应用，已保存的文件和草稿会保留。'}
+      </p>
+      <div className="draftChoices">
+        <button className="secondary" onClick={cancel}>
+          取消
+        </button>
+        <button className="primary" onClick={confirm}>
+          确认退出
+        </button>
+      </div>
+    </dialog>,
+    document.body,
+  )
+}
+export function Controls({ managedClose = false }: { managedClose?: boolean }) {
   const desktop = window.desktop
   const [maximized, setMaximized] = useState(false)
+  const [exiting, setExiting] = useState(false)
+  const allowed = useRef(false)
   useEffect(() => desktop?.onMaximizedChange(setMaximized), [desktop])
+  useEffect(() => {
+    if (!desktop || managedClose) return
+    function requestExit(e: BeforeUnloadEvent) {
+      if (allowed.current) return
+      e.preventDefault()
+      if (!document.querySelector('.exitDialog')) setExiting(true)
+    }
+    window.addEventListener('beforeunload', requestExit)
+    return () => window.removeEventListener('beforeunload', requestExit)
+  }, [desktop, managedClose])
   if (!desktop) return null
   const resize = maximized ? '还原' : '最大化'
   return (
     <div className="controls">
+      {exiting && (
+        <ExitDialog
+          cancel={() => setExiting(false)}
+          confirm={() => {
+            allowed.current = true
+            desktop.control('close')
+          }}
+        />
+      )}
       <button title="最小化" aria-label="最小化" onClick={() => desktop.control('min')}>
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="M2 8.5h12" />

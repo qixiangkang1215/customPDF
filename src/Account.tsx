@@ -14,7 +14,7 @@ import {
   Monitor,
   ChevronRight,
 } from 'lucide-react'
-import { Controls, Modal, type LoginLog } from './ui'
+import { Controls, ExitDialog, Modal, type LoginLog } from './ui'
 import './account.css'
 
 export type User = {
@@ -282,6 +282,7 @@ export function Profile({
   notice: (s: string) => void
 }) {
   const [section, change] = useState(0)
+  const [confirmLogout, setConfirmLogout] = useState(false)
   const password = section === 1
   const [color, choose] = useState(user.color)
   const [error, warn] = useState('')
@@ -315,6 +316,7 @@ export function Profile({
     }
   }
   async function logout() {
+    setConfirmLogout(false)
     pending(true)
     try {
       const result = await window.desktop!.account('logout')
@@ -335,11 +337,12 @@ export function Profile({
         <button className="versionLink" onClick={about}>
           纸屿 PDF　v{version} <ChevronRight size={15} />
         </button>
-        <button className="secondary" onClick={logout} disabled={busy}>
+        <button className="secondary" onClick={() => setConfirmLogout(true)} disabled={busy}>
           <LogOut size={16} />
           退出登录
         </button>
       </aside>
+      {confirmLogout && <ExitDialog logout cancel={() => setConfirmLogout(false)} confirm={logout} />}
       <div className="profileDetails">
         <nav>
           {['个人资料', '修改密码', '登录记录'].map((title, i) => (

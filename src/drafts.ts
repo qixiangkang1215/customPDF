@@ -14,14 +14,12 @@ export type DraftInfo = {
   base?: string
   synced?: boolean
 }
-export type DraftState = {
-  id: string
+export type DraftRef = Pick<DraftInfo, 'id' | 'revision' | 'base' | 'synced'>
+export type DraftState = DraftRef & {
   fileId?: string
   page: number
   zoom: number
   pending?: PendingText
-  base?: string
-  synced?: boolean
 }
 type DocumentCopy = DraftState & { name: string; data: Bytes }
 type StoredCopy = DraftState & { name: string; data: Blob }
@@ -151,20 +149,29 @@ export async function readDraft(owner: string, info: DraftInfo): Promise<Documen
     if (copy)
       return {
         ...copy,
+        revision: info.revision,
         synced: info.synced,
-        base: info.synced ? info.revision : info.base,
+        base: info.base,
         data: new Uint8Array(await copy.data.arrayBuffer()),
       }
   }
   const result = await window.desktop?.library('draftRead', { owner, id })
   if (!result?.draft || result.draft.id !== id) throw Error(result?.error || '无法下载草稿')
   const { data, state, ...row } = result.draft
-  const copy = { ...state, id, name: row.name, page: row.page, data, base: row.revision, synced: true }
+  const copy = {
+    ...state,
+    id,
+    name: row.name,
+    page: row.page,
+    data,
+    revision: row.revision,
+    synced: true,
+  }
   await cache(owner, { ...row, synced: true }, copy).catch(() => {})
   return copy
 }
 
-function clearCache(owner: string, info: DraftInfo) {
+function clearCache(owner: string, info: DraftRef) {
   return access(owner, 'readwrite', (index, documents) => {
     const request = index.get(info.id)
     request.onsuccess = () => {
@@ -177,7 +184,7 @@ function clearCache(owner: string, info: DraftInfo) {
   })
 }
 
-export async function removeDraft(owner: string, info: DraftInfo) {
+export async function removeDraft(owner: string, info: DraftRef) {
   if (info.revision && window.desktop) {
     const { id, revision, base } = info
     const result = await window.desktop.library('draftDelete', { owner, id, revision, base })

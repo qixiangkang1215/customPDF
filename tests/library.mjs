@@ -36,6 +36,7 @@ export async function checkLibrary(url, username, password) {
       .click()
     await click('个人中心')
     await click('退出登录')
+    await click('确认退出')
     await field('账号', username)
     await field('密码', password)
     await click('登录')
@@ -55,6 +56,7 @@ export async function checkLibrary(url, username, password) {
     await p.screenshot({ path: path.join(root, 'tmp/library-audit.png') })
     const closed = app.waitForEvent('close', { timeout: 10000 })
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close())
+    await click('确认退出')
     await closed
     console.log('Verified desktop edit, favorite, search, login history, logout and window shutdown')
   } finally {

@@ -43,7 +43,13 @@ export async function fixture(dir) {
         return send({ ok: true })
       }
       if (req.method === 'DELETE') {
-        store.delete(JSON.parse(raw).id)
+        const { id, revision, base } = JSON.parse(raw)
+        const current = store.get(id)
+        if (current && current.revision !== revision && current.revision !== base) {
+          res.statusCode = 409
+          return send({ error: '其他设备已更新草稿，请刷新后再删除' })
+        }
+        store.delete(id)
         return send({ ok: true })
       }
       const id = new URL(req.url, 'http://localhost').searchParams.get('id')

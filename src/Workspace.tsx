@@ -23,12 +23,12 @@ import {
   FilePlus2,
 } from 'lucide-react'
 import { diffChars } from 'diff'
-import { Controls, Modal, tools, type Mode } from './ui'
+import { Controls, ExitDialog, Modal, tools, type Mode } from './ui'
 import { Viewer } from './Viewer'
 import { usePageScroll } from './usePageScroll'
 import { EditTools } from './EditTools'
 import type { Tool } from './EditorLayer'
-import { saveDraft, type DraftInfo, type DraftState, type PendingText } from './drafts'
+import { saveDraft, type DraftInfo, type DraftRef, type DraftState, type PendingText } from './drafts'
 import { edit, type Edit, type ImageFile } from './editing'
 import './editing.css'
 import {
@@ -50,6 +50,7 @@ type Props = {
   fileId?: string
   resume?: DraftState
   onStaged: (info: DraftInfo) => void
+  onRemoveDraft: (info: DraftRef) => Promise<void>
   mode: Mode
   extra: Doc[]
   notice: (msg: string) => void
@@ -138,6 +139,7 @@ export default function Workspace({
   fileId,
   resume,
   onStaged,
+  onRemoveDraft,
   mode: initial,
   extra,
   notice,
@@ -169,18 +171,15 @@ export default function Workspace({
     [step, progress] = useState('')
   const [queue, arrange] = useState<(Doc | null)[]>([null, ...extra])
   const [busy, status] = useState(''),
-    [confirm, ask] = useState<'back' | 'close' | null>(null)
+    [confirm, ask] = useState<'back' | 'close' | 'exit' | null>(null)
   const undo = useRef<Snapshot[]>([]),
     redo = useRef<Snapshot[]>([])
-  const [draftId, setDraftId] = useState(() => resume?.id ?? crypto.randomUUID())
-  const [draftBase, setDraftBase] = useState(resume?.base)
-  const [synced, setSynced] = useState(resume?.synced)
-  const [saved, checkpoint] = useState({ data: original.data, pending: resume?.pending })
-  const [staged, setStaged] = useState(!!resume)
-  function markSaved(data: Bytes) {
-    checkpoint({ data, pending: undefined })
-    setStaged(false)
-  }
+  const [activeDraft, setActiveDraft] = useState<DraftRef | undefined>(resume)
+  const [saved, checkpoint] = useState({
+    data: original.data,
+    pending: resume?.pending,
+    staged: !!resume,
+  })
   const compareMode = mode === 'compare' && other
   const max = Math.max(doc.pdf.numPages, compareMode ? other.pdf.numPages : 0)
   const { panel, current: n, activate, jump, near } = usePageScroll(max, resume?.page)
@@ -197,9 +196,9 @@ export default function Workspace({
   const closeAllowed = useRef(false)
   useEffect(() => {
     function protect(e: BeforeUnloadEvent) {
-      if (!closeAllowed.current && (dirty || busy)) {
+      if (!closeAllowed.current && (window.desktop || dirty || busy)) {
         e.preventDefault()
-        if (!busy) ask('close')
+        if (!busy) ask(dirty ? 'close' : 'exit')
       }
     }
     window.addEventListener('beforeunload', protect)
@@ -232,8 +231,8 @@ export default function Workspace({
       const { info, error, fork } = await saveDraft(
         owner,
         {
-          id: draftId,
-          base: draftBase,
+          id: activeDraft?.id ?? crypto.randomUUID(),
+          base: activeDraft?.synced ? activeDraft.revision : activeDraft?.base,
           fileId,
           name: doc.name,
           data: doc.data,
@@ -243,11 +242,8 @@ export default function Workspace({
         },
         doc.pdf.numPages,
       )
-      checkpoint({ data: doc.data, pending })
-      setDraftId(info.id)
-      setDraftBase(info.synced ? info.revision : info.base)
-      setSynced(info.synced)
-      setStaged(true)
+      checkpoint({ data: doc.data, pending, staged: true })
+      setActiveDraft(info)
       onStaged(info)
       if (error) {
         notice('已暂存到本机，云端同步失败。' + error + '，请再次点击暂存重试。')
@@ -367,9 +363,21 @@ export default function Workspace({
     return saveCurrent()
   }
   function saveCurrent() {
-    return run(async () => {
-      if (await download(stem(doc.name) + '-编辑.pdf', doc.data)) markSaved(doc.data)
-    })
+    return run(() => savePdf(doc))
+  }
+  async function savePdf(current: Doc) {
+    if (!(await download(stem(current.name) + '-编辑.pdf', current.data))) return
+    checkpoint({ data: current.data, pending: undefined, staged: false })
+    // Browser downloads cannot confirm that the user actually saved the file.
+    if (!activeDraft || !window.desktop) return
+    status('PDF 已另存，正在移除草稿…')
+    try {
+      await onRemoveDraft(activeDraft)
+      setActiveDraft(undefined)
+      notice('PDF 已另存，已从草稿箱移除')
+    } catch (error) {
+      notice('PDF 已另存，但未能移除草稿。' + errorText(error))
+    }
   }
   function update(action: Edit | 'undo' | 'redo', saveAfter = false, page = n) {
     return run(async () => {
@@ -413,7 +421,7 @@ export default function Workspace({
       setDraft(undefined)
       if (typeof action === 'object' && (action.kind === 'text' || action.kind === 'image'))
         select('edit')
-      if (saveAfter && (await download(stem(next.name) + '-编辑.pdf', next.data))) markSaved(next.data)
+      if (saveAfter) await savePdf(next)
     })
   }
   useEffect(() => {
@@ -492,7 +500,8 @@ export default function Workspace({
     <main
       className="workspace"
       onClickCapture={(e) => {
-        if (!draft || (e.target as HTMLElement).closest('.textBar,.pageInput,.workTitle,.veil')) return
+        if (!draft || (e.target as HTMLElement).closest('.textBar,.pageInput,.workTitle,.veil,dialog'))
+          return
         e.stopPropagation()
         e.preventDefault()
         commit()
@@ -505,9 +514,9 @@ export default function Workspace({
           {dirty ? '• ' : ''}
           {doc.name}
         </b>
-        {staged && !dirty && (
-          <span className={synced ? 'draftStatus' : 'draftStatus localOnly'}>
-            {synced ? '已暂存' : '仅本机暂存'}
+        {saved.staged && !dirty && (
+          <span className={activeDraft?.synced ? 'draftStatus' : 'draftStatus localOnly'}>
+            {activeDraft?.synced ? '已暂存' : '仅本机暂存'}
           </span>
         )}
         <button
@@ -518,11 +527,17 @@ export default function Workspace({
           <Save />
           暂存
         </button>
-        <button className="primary" onClick={saveDoc}>
+        <button
+          className="primary"
+          title={
+            activeDraft && window.desktop ? '另存成功后将移除当前草稿 (Ctrl+S)' : '另存 PDF (Ctrl+S)'
+          }
+          onClick={saveDoc}
+        >
           <Download />
           另存 PDF
         </button>
-        <Controls />
+        <Controls managedClose />
       </header>
       <div className="tabs">
         {tools.map((t) => (
@@ -826,7 +841,8 @@ export default function Workspace({
           {busy}
         </div>
       )}
-      {confirm && (
+      {confirm === 'exit' && <ExitDialog cancel={() => ask(null)} confirm={() => leave('close')} />}
+      {(confirm === 'close' || confirm === 'back') && (
         <Modal title="还有未保存的编辑" close={() => ask(null)}>
           <p>暂存会同步完整 PDF 和未确认的文字，登录同一账号即可继续编辑。原文件保持不变。</p>
           <div className="draftChoices">
